@@ -23,7 +23,7 @@ function pickFile(e: Event): void { const f = (e.target as HTMLInputElement).fil
   <div class="start">
     <div class="stage" v-html="scene" />
     <main class="start-card paper">
-      <div class="title"><div class="cartouche big" aria-hidden="true" lang="ja">国盗<small>くに</small></div><div><h1>Kuni</h1><p>{{ t.ui.subtitle }}</p></div></div>
+      <div class="title"><div class="cartouche big" aria-hidden="true" lang="ja">国<small>くに</small></div><div><h1>Kuni</h1><p>{{ t.ui.subtitle }}</p></div></div>
       <template v-if="!setting">
         <button v-if="saved" class="main" @click="load">{{ t.ui.continue }}</button>
         <button :class="saved ? '' : 'main'" @click="setting = true">{{ t.ui.newGame }}</button>

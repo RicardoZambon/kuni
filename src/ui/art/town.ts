@@ -66,8 +66,8 @@ export function drawTown(g: Game, f: Fief): string {
   let horses = ''
   if (b.stables) {
     const w = 60 + b.stables * 9
-    horses += shape(`M${682 - w / 2} 402V378H${682 + w / 2}V402Z`, '#b99b6c', INK.sumi, 1.2) + roof(682, 380, w, 20, snow ? p.roof : '#7d6a45', snow)
-    for (let i = 0; i < b.stables; i++) horses += `<path transform="translate(${656 + i * 15} 404)" d="M-6 0V-10Q-6 -14 0 -13L4 -20L9 -17L6 -8V0M0 -10V0" fill="none" stroke="${INK.sumi}" stroke-width="3" stroke-linecap="round"/>`
+    horses += shape(`M${682 - w / 2} 398V364H${682 + w / 2}V398Z`, '#b99b6c', INK.sumi, 1.2) + roof(682, 366, w, 22, snow ? p.roof : '#7d6a45', snow)
+    for (let i = 0; i < b.stables; i++) horses += `<path transform="translate(${682 + (i - (b.stables - 1) / 2) * 20} 392)" d="M-6 0V-10Q-6 -14 0 -13L4 -20L9 -17L6 -8V0M0 -10V0" fill="none" stroke="${INK.sumi}" stroke-width="3" stroke-linecap="round"/>`
   }
   out.push(part('stables', horses + site('stables', 682, 402)))
 

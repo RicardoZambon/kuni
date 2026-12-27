@@ -14,6 +14,7 @@ const reasons = computed(() => props.report.reasons.filter((r) => t.value.factor
 const widest = computed(() => Math.max(0.3, ...reasons.value.map((r) => Math.abs(r.edge))))
 /** The strongest reason against the side of the player gives the advice. */
 const advice = computed(() => {
+  if (iWon.value) return ''
   const against = reasons.value.find((r) => (r.edge > 0) !== iAttack.value)
   return against ? t.value.advice[against.key][iAttack.value ? 0 : 1] : ''
 })

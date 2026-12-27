@@ -73,7 +73,7 @@ export function drawMap(g: Game, me: number, selected: number | null, free: stri
   }).join('')
 
   const marches = g.marches.filter((m) => canSeeMarch(g, me, m)).map((m, i) => {
-    const A = PLACES[m.from]!, B = PLACES[m.to]!, t = Math.min(0.82, Math.max(0.22, 1 - m.left / (m.total + 0.4)))
+    const A = PLACES[m.from]!, B = PLACES[m.to]!, t = Math.min(0.82, Math.max(0.38, 1 - m.left / (m.total + 0.4)))
     const x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t - (i % 2) * 8, mine = m.clan === me
     const n = count(sumWings(m.wings)), text = mine ? `${n}` : '!'
     const angle = (Math.atan2(B.y - A.y, B.x - A.x) * 180) / Math.PI

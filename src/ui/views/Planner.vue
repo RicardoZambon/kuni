@@ -39,7 +39,9 @@ function assign(id: number, w: Wing | ''): void {
 /** The council takes the best leaders and leaves a guard at home. */
 function council(): void {
   const fit = officers.value.filter((o) => !o.wounded).sort((a, b) => capacity(me.value, b) - capacity(me.value, a))
-  const ids = fit.slice(0, Math.max(1, Math.min(2, fit.length))).map((o) => o.id)
+  // One officer is enough when they can lead three quarters of the men.
+  const enough = fit[0] && capacity(me.value, fit[0]) >= 0.75 * count(have.value)
+  const ids = fit.slice(0, enough ? 1 : 2).map((o) => o.id)
   const cap = ids.reduce((n, id) => n + capacity(me.value, officerOf(me.value, id)!), 0)
   const share = Math.min(0.75, cap / Math.max(1, count(have.value)))
   const units = mapUnits((u) => Math.floor(have.value[u] * (u === 'sapper' ? 1 : share)))
@@ -47,6 +49,7 @@ function council(): void {
   if (mission.value === 'conquer') {
     const best = bestPlan(game.value, ME, to.value.id, units, ids, from.value.drill, 40)
     if (best) wings.value = best.wings
+    wing.value = (['gate', 'wall', 'fields'] as Wing[]).sort((a, b) => count(wings.value[b].units) - count(wings.value[a].units))[0]!
   } else {
     wings.value = emptyWings()
     wings.value.fields = { units: mission.value === 'raid' && units.cavalry >= 20 ? { ...noUnits(), cavalry: units.cavalry } : units, officers: ids.slice(0, 1) }
