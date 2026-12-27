@@ -1,4 +1,4 @@
-import { MAX_LEVEL, TALENT_TIERS, UNIT } from './data'
+import { MAX_LEVEL, PEACE_UNTIL, TALENT_TIERS, UNIT } from './data'
 import { int, next } from './rng'
 import {
   buildCost, buildMoons, canPay, capacity, copy, count, earn, fiefsOf, HIRE_COST, inTruce, levelLimit, log, marchMoons,
@@ -108,6 +108,7 @@ export function order(g: Game, clanId: number, o: Order): Result {
       } else {
         if (target.owner === clanId) return fail('ownFief')
         if (inTruce(g, clanId, target.owner)) return fail('truce')
+        if (target.owner !== null && g.moon < PEACE_UNTIL) return fail('peace')
         if (count(units) < 10) return fail('badCount')
         if (o.mission === 'raid' && count(o.wings.gate.units) + count(o.wings.wall.units) > 0) return fail('badCount')
         const leaders = officers.map((id) => officerOf(clan, id)!).filter((x) => x.wounded === 0)

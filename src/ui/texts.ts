@@ -100,7 +100,7 @@ export const pt: Texts = {
   errors: {
     over: 'O jogo acabou.', notYours: 'Este feudo não é seu.', busy: 'Já existe uma obra aqui.', maxLevel: 'Nível máximo.', keepFirst: 'Melhore o castelo primeiro.', stores: 'Faltam recursos.', people: 'Falta gente.', needsDojo: 'Precisa de um dojo maior.', needsStables: 'Precisa de um estábulo.',
     queueFull: 'Sem vagas de treino.', badCount: 'Escolha pelo menos 10 soldados.', noLeader: 'Escolha um oficial para liderar.', noRoad: 'Não há estrada até lá.', tooMany: 'Homens demais para estes oficiais.', truce: 'Há uma trégua com este clã.', noPoint: 'Sem pontos.', noTalent: 'Sem talento para escolher.',
-    noEvent: 'Nada para decidir.', tooManyOfficers: 'Limite de oficiais. Conquiste mais feudos.', unrest: 'O feudo está em revolta.', ownFief: 'Este feudo já é seu.', already: 'Isto já está em andamento.', refused: 'Recusado.',
+    noEvent: 'Nada para decidir.', tooManyOfficers: 'Limite de oficiais. Conquiste mais feudos.', unrest: 'O feudo está em revolta.', ownFief: 'Este feudo já é seu.', already: 'Isto já está em andamento.', refused: 'Recusado.', peace: 'Paz de abertura: até a lua 7, só terras livres.',
   },
   factors: {
     numbers: ['O ataque tinha mais homens', 'A defesa tinha mais homens'], matchup: ['O tipo de tropa favoreceu o ataque', 'O tipo de tropa favoreceu a defesa'], cover: ['A defesa lutou sem proteção', 'Muros e terreno protegeram a defesa'], towers: ['', 'As torres feriram o ataque a cada rodada'], traps: ['', 'As armadilhas feriram o ataque'],
@@ -140,7 +140,7 @@ export const pt: Texts = {
   ],
   help: [
     { title: 'Objetivo', text: 'Conquiste 8 dos 14 feudos. Depois de 60 luas, vence o clã com mais pontos: renome mais 15 por feudo.' },
-    { title: 'Quem fica e quem vai', text: 'Toda marcha precisa de um oficial. Homens na estrada não defendem a casa. O inimigo também manda batedores.' },
+    { title: 'Quem fica e quem vai', text: 'Toda marcha precisa de um oficial. Homens na estrada não defendem a casa. O inimigo também manda batedores. Antes da lua 7, só terras livres podem ser atacadas.' },
     { title: 'Como a batalha anda', text: 'Primeiro, os campos. Quem vence ali cerca o inimigo. Depois, portão e muralha. Na segunda rodada a reserva do castelo socorre a frente mais fraca. Se uma frente cair, todos fazem a última defesa no castelo.' },
     { title: 'Frentes estreitas', text: 'Só 110 homens lutam bem no portão e 170 na muralha. Um exército grande deve se dividir.' },
     { title: 'Quem vence quem', text: 'Lanceiros vencem cavalaria. Cavalaria vence arqueiros. Arqueiros vencem samurais. Samurais vencem lanceiros. Sapadores abrem muros.' },
@@ -224,7 +224,7 @@ export const en: Texts = {
   errors: {
     over: 'The game is over.', notYours: 'This fief is not yours.', busy: 'Another work is in progress here.', maxLevel: 'Highest level.', keepFirst: 'Improve the keep first.', stores: 'Not enough stores.', people: 'Not enough people.', needsDojo: 'Needs a bigger dojo.', needsStables: 'Needs stables.',
     queueFull: 'No training room.', badCount: 'Choose at least 10 soldiers.', noLeader: 'Choose an officer to lead.', noRoad: 'There is no road.', tooMany: 'Too many men for these officers.', truce: 'There is a truce with this clan.', noPoint: 'No points.', noTalent: 'No talent to choose.',
-    noEvent: 'Nothing to decide.', tooManyOfficers: 'Officer limit. Take more fiefs.', unrest: 'The fief is in unrest.', ownFief: 'This fief is already yours.', already: 'This is already under way.', refused: 'Refused.',
+    noEvent: 'Nothing to decide.', tooManyOfficers: 'Officer limit. Take more fiefs.', unrest: 'The fief is in unrest.', ownFief: 'This fief is already yours.', already: 'This is already under way.', refused: 'Refused.', peace: 'Opening peace: until moon 7, only free land.',
   },
   factors: {
     numbers: ['The attack had more men', 'The defence had more men'], matchup: ['The troop types favoured the attack', 'The troop types favoured the defence'], cover: ['The defence fought without cover', 'Walls and terrain protected the defence'], towers: ['', 'The towers hurt the attack in every round'], traps: ['', 'The traps hurt the attack'],
@@ -264,7 +264,7 @@ export const en: Texts = {
   ],
   help: [
     { title: 'Goal', text: 'Hold 8 of the 14 fiefs. After 60 moons the highest score wins: renown plus 15 per fief.' },
-    { title: 'Who stays and who goes', text: 'Every march needs an officer. Men on the road do not defend their home. The enemy sends scouts too.' },
+    { title: 'Who stays and who goes', text: 'Every march needs an officer. Men on the road do not defend their home. The enemy sends scouts too. Before moon 7, only free land can be attacked.' },
     { title: 'How a battle goes', text: 'First, the fields. The winner there flanks the enemy. Then gate and wall. In the second round the reserve runs from the keep to the weaker front. If a front falls, everyone makes the last stand in the keep.' },
     { title: 'Narrow fronts', text: 'Only 110 men fight well at a gate and 170 at a wall. A big army should split.' },
     { title: 'Who beats whom', text: 'Spearmen beat cavalry. Cavalry beats archers. Archers beat samurai. Samurai beat spearmen. Sappers open walls.' },

@@ -126,6 +126,14 @@ describe('posts and marches', () => {
     expect(g.reports[0]!.reasons.length).toBeGreaterThan(1)
     expect(postOfficers(g.fiefs[2]!.posts)).toContain(lord)
   })
+  it('keeps the opening peace between clans', () => {
+    const g = start(), wings = emptyWings()
+    wings.gate = { units: unitsOf({ spear: 20 }), officers: [lordOf(g.clans[0]!).id] }
+    const go = () => order(g, 0, { type: 'march', from: 1, to: 4, mission: 'conquer', wings })
+    expect(go()).toEqual({ ok: false, error: 'peace' })
+    g.moon = 7
+    expect(go().ok).toBe(true)
+  })
   it('marches longer in winter and faster on horses', () => {
     const g = start()
     expect(marchMoons(g, 0, 1, 2, unitsOf({ spear: 10 }))).toBe(2)

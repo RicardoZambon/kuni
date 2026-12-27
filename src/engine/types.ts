@@ -210,6 +210,6 @@ export type Order =
 export type OrderError =
   | 'over' | 'notYours' | 'busy' | 'maxLevel' | 'keepFirst' | 'stores' | 'people' | 'needsDojo' | 'needsStables'
   | 'queueFull' | 'badCount' | 'noLeader' | 'noRoad' | 'tooMany' | 'truce' | 'noPoint' | 'noTalent' | 'noEvent'
-  | 'tooManyOfficers' | 'unrest' | 'ownFief' | 'already' | 'refused'
+  | 'tooManyOfficers' | 'unrest' | 'ownFief' | 'already' | 'refused' | 'peace'
 
 export type Result = { ok: true } | { ok: false; error: OrderError }

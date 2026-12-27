@@ -20,6 +20,7 @@ The sources are a player forum post from 2011 and a 2010 list of browser games. 
 
 - One turn is one moon. Three moons make a season and twelve make a year.
 - A game lasts at most 60 moons, about two to four hours.
+- Before moon 7 clans may only attack free land. Nobody falls in the opening.
 - You win at once when you hold 8 of the 14 fiefs. If nobody does, the clan with the most renown wins after moon 60.
 - You lose when you hold no fief.
 

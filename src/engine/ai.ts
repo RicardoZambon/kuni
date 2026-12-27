@@ -1,4 +1,4 @@
-import { CAPITAL, UNIT } from './data'
+import { CAPITAL, PEACE_UNTIL, UNIT } from './data'
 import { hostOf, resolveBattle, terrainOf } from './battle'
 import { next, type Rng } from './rng'
 import { order } from './orders'
@@ -285,7 +285,7 @@ function attack(g: Game, clan: Clan, t: Temper, threatened: Set<number>): void {
     if (count(force) < 40) continue
     for (const n of neighbours(f.id)) {
       const target = g.fiefs[n]!
-      if (target.owner === id || inTruce(g, id, target.owner)) continue
+      if (target.owner === id || inTruce(g, id, target.owner) || (target.owner !== null && g.moon < PEACE_UNTIL)) continue
       if (g.marches.some((m) => m.clan === id && m.to === n && m.mission !== 'return')) continue
       const intel = clan.intel[n]
       if (!intel || g.moon - intel.moon > (target.owner === null ? 12 : 7) || intel.total > count(force) * 2.2) continue

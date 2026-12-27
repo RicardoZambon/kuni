@@ -1,6 +1,8 @@
 import type { Building, Buildings, Character, Post, Season, Stores, Talent, Terrain, Unit, Way, Attributes, Trait } from './types'
 
 export const LAST_MOON = 60
+/** Before this moon clans may only march against free land. */
+export const PEACE_UNTIL = 7
 export const FIEFS_TO_WIN = 8
 export const MAX_LEVEL = 5
 
