@@ -32,6 +32,10 @@ You win when you hold 8 of the 14 fiefs. If nobody does by moon 60, the best sco
 
 Autumn brings most of the rice. Winter brings almost none and makes marches longer.
 
+**Allies:** ask a clan for a truce, then propose an oath. The ally sends men or raids an enemy when you ask. **Caravans**, on the clan screen, trade what you can spare.
+
+Kuni is inspired by old browser strategy games. All its names, texts, numbers and art are its own.
+
 ## Develop
 
 You need Node 24 or newer.

@@ -19,7 +19,7 @@ A small server that a group of friends hosts at home. The world runs in real tim
 2. A function must cut the world down to what one clan may see: its own fiefs, its reports, its scout results and the marches it can see. Without this, a player could read the secrets of others in the browser tools. This is the most important piece.
 3. The random seed must never leave the server, or a player could predict battles.
 4. The screens must take their seat from the server instead of using seat 0.
-5. A truce between two people is refused today. It needs an offer and an answer.
+5. A truce or an oath between two people is refused today. It needs an offer and an answer.
 6. A clan whose player is away for some days needs a steward. The computer can play its defence and works, but start no wars.
 
 ## Real time
@@ -27,6 +27,7 @@ A small server that a group of friends hosts at home. The world runs in real tim
 - One moon passes every few hours. The host chooses the length. With 2 hours, 60 moons last 5 days. With 12 hours, they last 30 days.
 - Orders take effect at once, as they do now. Marches, building and training advance when the moon passes.
 - After a restart, the server plays the moons that it missed, up to a limit that the host sets.
+- When a player comes back, the first screen tells what happened since the last visit. This was a daily habit that players of old browser games miss.
 - When a game ends, the world shows the winner and a new era starts.
 
 ## Server
@@ -65,5 +66,5 @@ A small server that a group of friends hosts at home. The world runs in real tim
 
 - Length of a moon: start with 2 hours and ask the group.
 - Attacks at night: a daily truce of some hours keeps the game fair for people who sleep.
-- Alliances: leave them out of the first version. Truces are enough at first.
+- Alliances: an oath joins two clans today. Larger teams of friends need a shared victory rule.
 - Balance: the numbers were tuned for one person against the computer. Run the simulator again after each rule change.

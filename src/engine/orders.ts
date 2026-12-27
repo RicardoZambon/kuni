@@ -1,10 +1,11 @@
 import { MAX_LEVEL, PEACE_UNTIL, TALENT_TIERS, UNIT } from './data'
 import { int, next } from './rng'
 import {
-  buildCost, buildMoons, canPay, capacity, copy, count, earn, fiefsOf, HIRE_COST, inTruce, levelLimit, log, marchMoons,
+  buildCost, buildMoons, canPay, capacity, copy, count, earn, emptyWings, fiefsOf, HIRE_COST, inTruce, levelLimit, log, marchMoons,
   newOfficer, officerLimit, officerOf, pay, postOfficers, sumPosts, sumWings, trainCost, trainRoom, wingOfficers, roadLength,
 } from './state'
 import { EVENTS } from './events'
+import { CALL_COST, CALL_REST, caravanLimit, caravanReturn, CARAVAN_LOAD, CARAVAN_MOONS, helpFor, OATH_COST, OATH_LIMIT, oathChance } from './pacts'
 import { POSTS, UNITS, WINGS, type Building, type Character, type Clan, type Fief, type Game, type Order, type OrderError, type Result, type Stores } from './types'
 
 const fail = (error: OrderError): Result => ({ ok: false, error })
@@ -161,6 +162,65 @@ export function order(g: Game, clanId: number, o: Order): Result {
         clan.truces[o.clan] = other.truces[clanId] = g.moon + TRUCE_MOONS
       }
       log(g, { moon: g.moon, kind: 'truce', clan: clanId, other: o.clan, accepted })
+      return done
+    }
+    case 'oath': {
+      const other = g.clans[o.clan]
+      if (!other?.alive || o.clan === clanId || other.human) return fail('refused')
+      if (clan.ally != null || other.ally != null) return fail('already')
+      if (!inTruce(g, clanId, o.clan)) return fail('needsTruce')
+      if (fiefsOf(g, clanId).length >= OATH_LIMIT || fiefsOf(g, o.clan).length >= OATH_LIMIT) return fail('refused')
+      if (!canPay(clan.stores, OATH_COST)) return fail('stores')
+      pay(clan.stores, OATH_COST)
+      earn(other.stores, OATH_COST)
+      const accepted = next(g) < oathChance(g, clanId, o.clan)
+      if (accepted) { clan.ally = o.clan; other.ally = clanId }
+      log(g, { moon: g.moon, kind: 'oath', clan: clanId, other: o.clan, accepted })
+      return done
+    }
+    case 'call': {
+      if (clan.ally == null) return fail('noAlly')
+      if (clan.called !== undefined && g.moon - clan.called < CALL_REST) return fail('tooSoon')
+      const target = g.fiefs[o.to]
+      if (!target) return fail('noHelp')
+      if (target.owner !== clanId) {
+        if (target.owner === null) return fail('noHelp')
+        if (g.moon < PEACE_UNTIL) return fail('peace')
+        if (inTruce(g, clan.ally, target.owner)) return fail('truce')
+      }
+      const help = helpFor(g, clanId, o.to)
+      if (!help) return fail('noHelp')
+      if (!canPay(clan.stores, CALL_COST)) return fail('stores')
+      pay(clan.stores, CALL_COST)
+      clan.called = g.moon
+      const from = g.fiefs[help.from]!, strike = target.owner !== clanId
+      for (const u of UNITS) {
+        let left = help.units[u]
+        for (const p of ['keep', 'fields', 'wall', 'gate'] as const) {
+          const n = Math.min(left, from.posts[p].units[u])
+          from.posts[p].units[u] -= n
+          left -= n
+        }
+      }
+      if (strike) for (const p of POSTS) from.posts[p].officers = from.posts[p].officers.filter((id) => id !== help.leader)
+      const wings = emptyWings()
+      wings.fields = { units: help.units, officers: strike ? [help.leader!] : [] }
+      // Men who come to defend change their banner. A strike stays under the ally's banner.
+      g.marches.push({
+        id: g.nextId++, clan: strike ? clan.ally : clanId, from: help.from, to: o.to, mission: strike ? 'raid' : 'move', wings, drill: from.drill,
+        left: help.moons, total: help.moons, loot: { rice: 0, wood: 0, iron: 0 },
+      })
+      log(g, { moon: g.moon, kind: 'allyMarch', clan: clanId, other: clan.ally, fief: o.to, count: count(help.units), left: help.moons })
+      return done
+    }
+    case 'caravan': {
+      if (o.give === o.get || !(o.give in CARAVAN_LOAD) || !(o.get in CARAVAN_LOAD)) return fail('badCount')
+      const road = clan.caravans ??= []
+      if (road.length >= caravanLimit(clan)) return fail('caravanFull')
+      const load = { rice: 0, wood: 0, iron: 0, [o.give]: CARAVAN_LOAD[o.give] }
+      if (!canPay(clan.stores, load)) return fail('stores')
+      pay(clan.stores, load)
+      road.push({ goods: o.get, amount: caravanReturn(clan, o.get), left: CARAVAN_MOONS })
       return done
     }
     case 'attribute':

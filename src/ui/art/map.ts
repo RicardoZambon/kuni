@@ -76,12 +76,12 @@ export function drawMap(g: Game, me: number, selected: number | null, free: stri
     const A = PLACES[m.from]!, B = PLACES[m.to]!, t = Math.min(0.82, Math.max(0.46, 1 - m.left / (m.total + 0.4))), far = Math.hypot(B.x - A.x, B.y - A.y)
     // Each march keeps to its own side of the road, so that two that meet stay readable.
     const sideX = ((A.y - B.y) / far) * 13, sideY = ((B.x - A.x) / far) * 13
-    const x = A.x + (B.x - A.x) * t + sideX, y = A.y + (B.y - A.y) * t + sideY, mine = m.clan === me
-    const n = count(sumWings(m.wings)), text = mine ? (n ? `${n}` : '') : '!'
+    const x = A.x + (B.x - A.x) * t + sideX, y = A.y + (B.y - A.y) * t + sideY, mine = m.clan === me, friend = clan.ally === m.clan
+    const n = count(sumWings(m.wings)), text = mine || friend ? (n ? `${n}` : '') : '!'
     const angle = (Math.atan2(B.y - A.y, B.x - A.x) * 180) / Math.PI
-    return `<g class="march"><g transform="translate(${x} ${y}) rotate(${angle})"><path d="M-26 -5L6 -5L6 -12L24 0L6 12L6 5L-26 5Z" fill="${mine ? INK.ai : INK.beni}" stroke="#fff" stroke-width="2"/></g>` +
+    return `<g class="march"><g transform="translate(${x} ${y}) rotate(${angle})"><path d="M-26 -5L6 -5L6 -12L24 0L6 12L6 5L-26 5Z" fill="${mine ? INK.ai : friend ? inkOf(m.clan) : INK.beni}" stroke="#fff" stroke-width="2"/></g>` +
       `<circle cx="${x}" cy="${y - 27}" r="15" fill="${inkOf(m.clan)}" stroke="#fff" stroke-width="2"/>${crest(m.clan, x, y - 27, 0.55)}` +
-      `<text x="${x + 19}" y="${y - 20}" font-size="19" font-weight="700" fill="${mine ? INK.sumi : INK.beni}" stroke="#fff" stroke-width="4" paint-order="stroke">${text}</text></g>`
+      `<text x="${x + 19}" y="${y - 20}" font-size="19" font-weight="700" fill="${mine || friend ? INK.sumi : INK.beni}" stroke="#fff" stroke-width="4" paint-order="stroke">${text}</text></g>`
   }).join('')
   const scouts = g.scouts.filter((s) => s.clan === me).map((s) => {
     const A = PLACES[s.from]!, B = PLACES[s.to]!, x = (A.x + B.x) / 2, y = (A.y + B.y) / 2

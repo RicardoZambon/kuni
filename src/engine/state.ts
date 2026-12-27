@@ -33,7 +33,7 @@ export const fiefsOf = (g: Game, clan: number): Fief[] => g.fiefs.filter((f) => 
 export const officerOf = (clan: Clan, id: number): Officer | undefined => clan.officers.find((o) => o.id === id)
 export const lordOf = (clan: Clan): Officer => clan.officers.find((o) => o.lord)!
 export const hasTalent = (clan: Clan, talent: Talent): boolean => clan.talents.includes(talent)
-export const inTruce = (g: Game, a: number, b: number | null): boolean => b !== null && (g.clans[a]!.truces[b] ?? 0) > g.moon
+export const inTruce = (g: Game, a: number, b: number | null): boolean => b !== null && (g.clans[a]!.ally === b || (g.clans[a]!.truces[b] ?? 0) > g.moon)
 
 export const canPay = (s: Stores, c: Stores): boolean => s.rice >= c.rice && s.wood >= c.wood && s.iron >= c.iron
 export const pay = (s: Stores, c: Stores): void => { s.rice -= c.rice; s.wood -= c.wood; s.iron -= c.iron }
@@ -118,7 +118,7 @@ export function marchMoons(g: Game, clanId: number, from: number, to: number, un
 /** Moons of warning before an enemy march arrives. */
 export const warning = (fief: Fief): number => 1 + Math.ceil(fief.buildings.shinobi / 2)
 export const canSeeMarch = (g: Game, clanId: number, m: March): boolean =>
-  m.clan === clanId || (m.clan < 0 && g.fiefs[m.to]!.owner === clanId) || (m.mission !== 'return' && g.fiefs[m.to]!.owner === clanId && m.left <= warning(g.fiefs[m.to]!))
+  g.clans[clanId]!.ally === m.clan || m.clan === clanId || (m.clan < 0 && g.fiefs[m.to]!.owner === clanId) || (m.mission !== 'return' && g.fiefs[m.to]!.owner === clanId && m.left <= warning(g.fiefs[m.to]!))
 
 export const officerLimit = (g: Game, clanId: number): number =>
   3 + Math.floor(fiefsOf(g, clanId).length / 2) + (hasTalent(g.clans[clanId]!, 'greatHouse') ? 2 : 0)
@@ -162,7 +162,7 @@ export interface Setup {
   character?: Character
 }
 
-const RIVAL_WAY: Record<Character, Way> = { fierce: 'blade', patient: 'stone', raider: 'blade', rich: 'field', sly: 'shadow', balanced: 'stone' }
+const RIVAL_WAY: Record<Character, Way> = { fierce: 'blade', patient: 'stone', raider: 'blade', rich: 'tide', sly: 'shadow', balanced: 'stone' }
 
 export function newGame(setup: Setup): Game {
   const g: Game = {

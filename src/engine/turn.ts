@@ -1,3 +1,4 @@
+import { OATH_LIMIT } from './pacts'
 import { CAPITAL, FIEFS_TO_WIN, LAST_MOON, SEASON, TALENT_LEVELS } from './data'
 import { hostOf, resolveBattle, terrainOf, worksOf } from './battle'
 import { EVENT_KEYS } from './events'
@@ -42,6 +43,8 @@ export function advance(g: Game): void {
     if (m.left <= 0) arrive(g, m)
   }
   for (const f of g.fiefs) season(g, f)
+  caravans(g)
+  oaths(g)
   for (const c of g.clans) for (const o of c.officers) if (o.wounded > 0) o.wounded--
   g.moon++
   if (g.tutorial && g.moon === 3) bandits(g)
@@ -285,6 +288,31 @@ function bandits(g: Game): void {
   const home = fiefsOf(g, 0)[0]
   if (!home) return
   g.marches.push({ id: g.nextId++, clan: BANDITS, from: 2, to: home.id, mission: 'raid', wings, drill: 5, left: 2, total: 2, loot: { rice: 0, wood: 0, iron: 0 } })
+}
+
+function caravans(g: Game): void {
+  for (const c of g.clans) {
+    if (!c.alive || !c.caravans?.length) continue
+    for (const x of c.caravans) x.left--
+    for (const x of c.caravans.filter((y) => y.left <= 0)) {
+      c.stores[x.goods] += x.amount
+      log(g, { moon: g.moon, kind: 'caravan', clan: c.id, goods: x.goods, amount: x.amount })
+    }
+    c.caravans = c.caravans.filter((x) => x.left > 0)
+  }
+}
+
+/** An oath ends when one side falls or comes close to winning. A short truce follows. */
+function oaths(g: Game): void {
+  for (const c of g.clans) {
+    if (c.ally == null) continue
+    const other = g.clans[c.ally]!
+    if (c.alive && other.alive && fiefsOf(g, c.id).length < OATH_LIMIT && fiefsOf(g, other.id).length < OATH_LIMIT) continue
+    c.ally = other.ally = null
+    c.truces[other.id] = other.truces[c.id] = g.moon + 3
+    log(g, { moon: g.moon, kind: 'oathOver', clan: c.id, other: other.id })
+    log(g, { moon: g.moon, kind: 'oathOver', clan: other.id, other: c.id })
+  }
 }
 
 function announce(g: Game): void {

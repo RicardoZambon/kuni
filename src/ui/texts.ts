@@ -57,12 +57,16 @@ const ui_pt = {
   ranking: 'Clãs da ilha', score: 'Pontos', fallen: 'caiu', goal: (n: number) => `Una a ilha: conquiste ${n} de 14 feudos. Se ninguém conseguir até a lua 60, vence quem tiver mais pontos (renome + 15 por feudo).`,
   noReports: 'Nenhuma batalha ainda.', victory: 'Vitória', defeat: 'Derrota', attacker: 'Ataque', defender: 'Defesa', why: 'Por que terminou assim', lost: 'perdeu', whatNow: 'Conselho', loot: 'Saque', broke: 'A estrutura foi quebrada.', nobodyFought: 'Ninguém defendia esta frente.',
   battleAt: (p: string) => `Batalha de ${p}`, raidAt: (p: string) => `Saque em ${p}`, wonBy: (n: string) => `${n} venceu.`, helped: (n: string) => `ajudou ${n}`, strong: 'peso',
+  oath: 'Propor aliança', oathHelp: (p: number) => `Um aliado manda homens ou ataca com você. Só um por vez. Chance: ${p}%.`, ally: 'Aliado', allyHelp: 'Este clã jurou lutar ao seu lado. O juramento acaba quando um dos dois chega a 7 feudos.', noAllyYet: 'Você não tem aliado. Primeiro consiga uma trégua. Depois proponha a aliança.',
+  callHelp: 'Pedir reforços ao aliado', callStrike: 'Pedir que o aliado ataque aqui', helpComes: (n: number, m: number) => `${n} homens ficam com você. Chegam em ${men(m, 'lua', 'luas')}.`, strikeComes: (n: number, m: number) => `${n} homens saqueiam os campos em ${men(m, 'lua', 'luas')}. O saque fica com eles.`, callRest: (n: number) => `O aliado atende de novo em ${men(n, 'lua', 'luas')}.`,
+  caravans: 'Caravanas', caravanHelp: (n: number) => `Troque o que sobra. A viagem leva ${men(n, 'lua', 'luas')} e ninguém rouba a carga.`, caravanSend: 'Enviar', caravanGet: 'Receber', caravanGo: 'Mandar caravana', caravanRoad: (n: number, g: string, m: number) => `${n} de ${g} em ${men(m, 'lua', 'luas')}`,
   news: 'Notícias da lua', quiet: 'Uma lua calma.', seeReport: 'Ver a batalha', decide: 'Uma decisão', openGuide: 'Conselheiro', skipGuide: 'Dispensar conselheiro', nextTip: 'Entendi',
   won: 'A ilha é sua', wonText: (n: string) => `${n} uniu Akitsu. As crônicas vão lembrar deste nome.`, wonRenown: (n: string) => `Sessenta luas se passaram. Nenhum clã tem mais honra que ${n}.`, lostTitle: 'As crônicas falam de outro', lostText: (n: string) => `${n} governa a ilha agora.`, fellText: (n: string) => `O último feudo de ${n} caiu. Outro clã vai unir Akitsu.`, again: 'Jogar outra vez', look: 'Olhar a ilha',
   log: {
     built: (b: string, l: number, f: string) => `${f}: ${b} chegou ao nível ${l}.`, trained: (n: number, u: string, f: string) => `${f}: ${n} ${u} prontos.`, incoming: (w: string, f: string, n: number) => `${w}: ataque a caminho de ${f}! Chega em ${men(n, 'lua', 'luas')}.`,
     scouted: (f: string, t: number) => (t ? `Os batedores voltaram de ${f}.` : `Os batedores foram vistos em ${f} e nada trouxeram.`), spyCaught: (w: string, f: string) => `Batedores de ${w} foram pegos em ${f}.`, arrived: (n: number, f: string) => (n ? `${n} soldados chegaram a ${f}.` : `Oficiais chegaram a ${f}.`),
     hunger: (n: number) => `Sem arroz, ${n} soldados foram embora.`, level: (n: number) => `Você chegou ao nível ${n}.`, officer: (n: string) => `${n} entrou para o clã.`, wounded: (n: string) => `${n} foi ferido.`, truceYes: (w: string) => `${w} aceitou a trégua.`, truceNo: (w: string) => `${w} ficou com o presente e recusou a trégua.`,
+    oathYes: (w: string) => `${w} jurou aliança com você.`, oathNo: (w: string) => `${w} ficou com o presente e recusou a aliança.`, oathOver: (w: string) => `A aliança com ${w} acabou.`, allyMarch: (w: string, n: number, f: string, m: number) => `${w} mandou ${n} homens a ${f}. Chegam em ${men(m, 'lua', 'luas')}.`, caravan: (n: number, g: string) => `Uma caravana trouxe ${n} de ${g}.`,
     fallen: (w: string) => `O clã ${w} caiu.`, attackWon: (f: string) => `Vencemos em ${f}.`, attackLost: (f: string) => `Perdemos em ${f}.`, held: (f: string) => `Defendemos ${f}.`, lostFief: (f: string) => `Perdemos ${f}.`, raided: (f: string) => `Saquearam os campos de ${f}.`, took: (w: string, f: string) => `${w} tomou ${f}.`,
   },
 }
@@ -86,8 +90,8 @@ export const pt: Texts = {
   terrain: { plain: 'Planície', forest: 'Floresta', mountain: 'Montanha', coast: 'Costa', river: 'Rio' },
   attributes: { war: 'Guerra', command: 'Comando', rule: 'Governo', cunning: 'Astúcia' },
   attributeHelp: { war: 'Força das alas que você lidera no ataque.', command: 'Força da sua defesa e tamanho do seu exército.', rule: 'Mais produção em todos os feudos.', cunning: 'Batedores e armadilhas melhores.' },
-  ways: { blade: 'Caminho da lâmina', stone: 'Caminho da pedra', field: 'Caminho do campo', shadow: 'Caminho da sombra' },
-  wayHelp: { blade: 'Guerra alta. Samurais custam menos.', stone: 'Comando alto. Defesas custam menos.', field: 'Governo alto. Mais arroz.', shadow: 'Astúcia alta. Batedores voltam em uma lua.' },
+  ways: { blade: 'Caminho da lâmina', stone: 'Caminho da pedra', field: 'Caminho do campo', shadow: 'Caminho da sombra', tide: 'Caminho da maré' },
+  wayHelp: { blade: 'Guerra alta. Samurais custam menos.', stone: 'Comando alto. Defesas custam menos.', field: 'Governo alto. Mais arroz.', shadow: 'Astúcia alta. Batedores voltam em uma lua.', tide: 'Comando e governo altos. Duas caravanas, sem perda na troca.' },
   talents: { vanguard: 'Vanguarda', quartermaster: 'Intendente', mason: 'Mestre de obras', nightMarch: 'Marcha noturna', riceReform: 'Reforma do arroz', openEyes: 'Olhos abertos', dreadBanner: 'Estandarte do medo', lastStand: 'Última defesa', greatHouse: 'Grande casa' },
   talentHelp: {
     vanguard: 'A ala que você lidera ataca com 10% mais força.', quartermaster: 'Os soldados comem 25% menos.', mason: 'Obras custam 20% menos.', nightMarch: 'Marchas levam uma lua a menos.', riceReform: '15% mais arroz.', openEyes: 'Batedores trazem relatos bem melhores.',
@@ -101,6 +105,7 @@ export const pt: Texts = {
     over: 'O jogo acabou.', notYours: 'Este feudo não é seu.', busy: 'Já existe uma obra aqui.', maxLevel: 'Nível máximo.', keepFirst: 'Melhore o castelo primeiro.', stores: 'Faltam recursos.', people: 'Falta gente.', needsDojo: 'Precisa de um dojo maior.', needsStables: 'Precisa de um estábulo.',
     queueFull: 'Sem vagas de treino.', badCount: 'Escolha pelo menos 10 soldados.', noLeader: 'Escolha um oficial para liderar.', noRoad: 'Não há estrada até lá.', tooMany: 'Homens demais para estes oficiais.', truce: 'Há uma trégua com este clã.', noPoint: 'Sem pontos.', noTalent: 'Sem talento para escolher.',
     noEvent: 'Nada para decidir.', tooManyOfficers: 'Limite de oficiais. Conquiste mais feudos.', unrest: 'O feudo está em revolta.', ownFief: 'Este feudo já é seu.', already: 'Isto já está em andamento.', refused: 'Recusado.', peace: 'Paz de abertura: até a lua 7, só terras livres.',
+    needsTruce: 'Primeiro consiga uma trégua com este clã.', noAlly: 'Você não tem aliado.', noHelp: 'O aliado não tem homens para mandar.', tooSoon: 'O aliado precisa descansar.', caravanFull: 'Todas as caravanas estão na estrada.',
   },
   factors: {
     numbers: ['O ataque tinha mais homens', 'A defesa tinha mais homens'], matchup: ['O tipo de tropa favoreceu o ataque', 'O tipo de tropa favoreceu a defesa'], cover: ['A defesa lutou sem proteção', 'Muros e terreno protegeram a defesa'], towers: ['', 'As torres feriram o ataque a cada rodada'], traps: ['', 'As armadilhas feriram o ataque'],
@@ -144,6 +149,7 @@ export const pt: Texts = {
     { title: 'Como a batalha anda', text: 'Primeiro, os campos. Quem vence ali cerca o inimigo. Depois, portão e muralha. Na segunda rodada a reserva do castelo socorre a frente mais fraca. Se uma frente cair, todos fazem a última defesa no castelo.' },
     { title: 'Frentes estreitas', text: 'Só 110 homens lutam bem no portão e 170 na muralha. Um exército grande deve se dividir.' },
     { title: 'Quem vence quem', text: 'Lanceiros vencem cavalaria. Cavalaria vence arqueiros. Arqueiros vencem samurais. Samurais vencem lanceiros. Sapadores abrem muros.' },
+    { title: 'Aliados', text: 'Peça uma trégua e depois proponha uma aliança. O aliado manda reforços ou saqueia um inimigo a seu pedido. Quando um dos dois chega a 7 feudos, a aliança acaba.' },
     { title: 'Estações', text: 'O outono traz a maior parte do arroz. No inverno quase nada cresce, as marchas levam uma lua a mais e tropas longe de casa comem mais.' },
   ],
 }
@@ -181,12 +187,16 @@ const ui_en: typeof ui_pt = {
   ranking: 'Clans of the island', score: 'Score', fallen: 'fallen', goal: (n) => `Unite the island: hold ${n} of 14 fiefs. If nobody does by moon 60, the highest score wins (renown + 15 per fief).`,
   noReports: 'No battles yet.', victory: 'Victory', defeat: 'Defeat', attacker: 'Attack', defender: 'Defence', why: 'Why it ended this way', lost: 'lost', whatNow: 'Advice', loot: 'Loot', broke: 'The structure was broken.', nobodyFought: 'Nobody defended this front.',
   battleAt: (p) => `Battle of ${p}`, raidAt: (p) => `Raid on ${p}`, wonBy: (n) => `${n} won.`, helped: (n) => `helped ${n}`, strong: 'weight',
+  oath: 'Propose an oath', oathHelp: (p) => `An ally sends men or strikes with you. Only one at a time. Chance: ${p}%.`, ally: 'Ally', allyHelp: 'This clan swore to fight at your side. The oath ends when one of you holds 7 fiefs.', noAllyYet: 'You have no ally. First get a truce. Then propose an oath.',
+  callHelp: 'Ask the ally for men', callStrike: 'Ask the ally to strike here', helpComes: (n, m) => `${n} men stay with you. They arrive in ${men(m, 'moon', 'moons')}.`, strikeComes: (n, m) => `${n} men raid the fields in ${men(m, 'moon', 'moons')}. They keep the loot.`, callRest: (n) => `The ally answers again in ${men(n, 'moon', 'moons')}.`,
+  caravans: 'Caravans', caravanHelp: (n) => `Trade what you can spare. The trip takes ${men(n, 'moon', 'moons')} and nobody can steal the load.`, caravanSend: 'Send', caravanGet: 'Receive', caravanGo: 'Send a caravan', caravanRoad: (n, g, m) => `${n} ${g} in ${men(m, 'moon', 'moons')}`,
   news: 'News of the moon', quiet: 'A quiet moon.', seeReport: 'See the battle', decide: 'A decision', openGuide: 'Counsellor', skipGuide: 'Dismiss the counsellor', nextTip: 'Understood',
   won: 'The island is yours', wonText: (n) => `${n} united Akitsu. The chronicles will remember the name.`, wonRenown: (n) => `Sixty moons have passed. No clan has more honour than ${n}.`, lostTitle: 'The chronicles speak of another', lostText: (n) => `${n} rules the island now.`, fellText: (n) => `The last fief of ${n} has fallen. Another clan will unite Akitsu.`, again: 'Play again', look: 'Look at the island',
   log: {
     built: (b, l, f) => `${f}: ${b} reached level ${l}.`, trained: (n, u, f) => `${f}: ${n} ${u} ready.`, incoming: (w, f, n) => `${w}: an attack is on the way to ${f}! It arrives in ${men(n, 'moon', 'moons')}.`,
     scouted: (f, t) => (t ? `The scouts are back from ${f}.` : `The scouts were seen in ${f} and brought nothing.`), spyCaught: (w, f) => `Scouts of ${w} were caught in ${f}.`, arrived: (n, f) => (n ? `${n} soldiers arrived in ${f}.` : `Officers arrived in ${f}.`),
     hunger: (n) => `Without rice, ${n} soldiers left.`, level: (n) => `You reached level ${n}.`, officer: (n) => `${n} joined the clan.`, wounded: (n) => `${n} was wounded.`, truceYes: (w) => `${w} accepted the truce.`, truceNo: (w) => `${w} kept the gift and refused the truce.`,
+    oathYes: (w) => `${w} swore an oath with you.`, oathNo: (w) => `${w} kept the gift and refused the oath.`, oathOver: (w) => `The oath with ${w} is over.`, allyMarch: (w, n, f, m) => `${w} sent ${n} men to ${f}. They arrive in ${men(m, 'moon', 'moons')}.`, caravan: (n, g) => `A caravan brought ${n} ${g}.`,
     fallen: (w) => `The ${w} clan has fallen.`, attackWon: (f) => `We won in ${f}.`, attackLost: (f) => `We lost in ${f}.`, held: (f) => `We held ${f}.`, lostFief: (f) => `We lost ${f}.`, raided: (f) => `The fields of ${f} were raided.`, took: (w, f) => `${w} took ${f}.`,
   },
 }
@@ -210,8 +220,8 @@ export const en: Texts = {
   terrain: { plain: 'Plain', forest: 'Forest', mountain: 'Mountain', coast: 'Coast', river: 'River' },
   attributes: { war: 'War', command: 'Command', rule: 'Rule', cunning: 'Cunning' },
   attributeHelp: { war: 'Strength of the wings you lead in attack.', command: 'Strength of your defence and size of your army.', rule: 'More income in every fief.', cunning: 'Better scouts and traps.' },
-  ways: { blade: 'Way of the blade', stone: 'Way of the stone', field: 'Way of the field', shadow: 'Way of the shadow' },
-  wayHelp: { blade: 'High war. Samurai cost less.', stone: 'High command. Defences cost less.', field: 'High rule. More rice.', shadow: 'High cunning. Scouts return in one moon.' },
+  ways: { blade: 'Way of the blade', stone: 'Way of the stone', field: 'Way of the field', shadow: 'Way of the shadow', tide: 'Way of the tide' },
+  wayHelp: { blade: 'High war. Samurai cost less.', stone: 'High command. Defences cost less.', field: 'High rule. More rice.', shadow: 'High cunning. Scouts return in one moon.', tide: 'High command and rule. Two caravans, no loss in trade.' },
   talents: { vanguard: 'Vanguard', quartermaster: 'Quartermaster', mason: 'Master mason', nightMarch: 'Night march', riceReform: 'Rice reform', openEyes: 'Open eyes', dreadBanner: 'Banner of dread', lastStand: 'Last stand', greatHouse: 'Great house' },
   talentHelp: {
     vanguard: 'The wing you lead attacks with 10% more strength.', quartermaster: 'Soldiers eat 25% less.', mason: 'Works cost 20% less.', nightMarch: 'Marches take one moon less.', riceReform: '15% more rice.', openEyes: 'Scouts bring much better reports.',
@@ -225,6 +235,7 @@ export const en: Texts = {
     over: 'The game is over.', notYours: 'This fief is not yours.', busy: 'Another work is in progress here.', maxLevel: 'Highest level.', keepFirst: 'Improve the keep first.', stores: 'Not enough stores.', people: 'Not enough people.', needsDojo: 'Needs a bigger dojo.', needsStables: 'Needs stables.',
     queueFull: 'No training room.', badCount: 'Choose at least 10 soldiers.', noLeader: 'Choose an officer to lead.', noRoad: 'There is no road.', tooMany: 'Too many men for these officers.', truce: 'There is a truce with this clan.', noPoint: 'No points.', noTalent: 'No talent to choose.',
     noEvent: 'Nothing to decide.', tooManyOfficers: 'Officer limit. Take more fiefs.', unrest: 'The fief is in unrest.', ownFief: 'This fief is already yours.', already: 'This is already under way.', refused: 'Refused.', peace: 'Opening peace: until moon 7, only free land.',
+    needsTruce: 'First get a truce with this clan.', noAlly: 'You have no ally.', noHelp: 'The ally has no men to send.', tooSoon: 'The ally needs rest.', caravanFull: 'All caravans are on the road.',
   },
   factors: {
     numbers: ['The attack had more men', 'The defence had more men'], matchup: ['The troop types favoured the attack', 'The troop types favoured the defence'], cover: ['The defence fought without cover', 'Walls and terrain protected the defence'], towers: ['', 'The towers hurt the attack in every round'], traps: ['', 'The traps hurt the attack'],
@@ -268,6 +279,7 @@ export const en: Texts = {
     { title: 'How a battle goes', text: 'First, the fields. The winner there flanks the enemy. Then gate and wall. In the second round the reserve runs from the keep to the weaker front. If a front falls, everyone makes the last stand in the keep.' },
     { title: 'Narrow fronts', text: 'Only 110 men fight well at a gate and 170 at a wall. A big army should split.' },
     { title: 'Who beats whom', text: 'Spearmen beat cavalry. Cavalry beats archers. Archers beat samurai. Samurai beat spearmen. Sappers open walls.' },
+    { title: 'Allies', text: 'Ask for a truce, then propose an oath. The ally sends men or raids an enemy when you ask. When one of you holds 7 fiefs, the oath ends.' },
     { title: 'Seasons', text: 'Autumn brings most of the rice. In winter almost nothing grows, marches take one more moon, and troops away from home eat more.' },
   ],
 }

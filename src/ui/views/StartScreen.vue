@@ -7,7 +7,7 @@ import { drawTown } from '../art/town'
 const form = reactive({ lordName: 'Tsubame Aki', clanName: 'Tsubame', way: 'blade' as Way, difficulty: 'even' as Difficulty, tutorial: !hasSave() })
 const setting = ref(false)
 const saved = hasSave()
-const ways: Way[] = ['blade', 'stone', 'field', 'shadow'], levels: Difficulty[] = ['calm', 'even', 'harsh']
+const ways: Way[] = ['blade', 'stone', 'field', 'shadow', 'tide'], levels: Difficulty[] = ['calm', 'even', 'harsh']
 const scene = computed(() => {
   const g = newGame({ seed: 8, difficulty: 'even', tutorial: false, clanName: '', lordName: '', way: 'blade' })
   const f = g.fiefs[1]!

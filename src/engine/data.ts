@@ -122,7 +122,7 @@ export const neighbours = (id: number): number[] =>
 export interface ClanData { name: string; character: Character; home: number; lord: string; extra?: Partial<Buildings> }
 export const RIVALS: ClanData[] = [
   { name: 'Iwagaki', character: 'patient', home: 4, lord: 'Iwagaki Sadanori', extra: { keep: 2, walls: 2, gate: 2, paddies: 3, lumber: 2, village: 2 } },
-  { name: 'Kogane', character: 'rich', home: 10, lord: 'Kogane Toyo' },
+  { name: 'Kogane', character: 'rich', home: 10, lord: 'Kogane Toyo', extra: { keep: 2, village: 2 } },
   { name: 'Kagerō', character: 'sly', home: 7, lord: 'Kagerō Shizuka', extra: { keep: 2, shinobi: 1, paddies: 3, village: 2, dojo: 2, towers: 1 } },
   { name: 'Hayakaze', character: 'raider', home: 9, lord: 'Hayakaze Ren', extra: { keep: 2, stables: 1, paddies: 3, village: 2 } },
   { name: 'Akaoni', character: 'fierce', home: 11, lord: 'Akaoni Gorō' },
@@ -136,6 +136,7 @@ export const WAYS: Record<Way, Attributes> = {
   stone: { war: 2, command: 4, rule: 3, cunning: 1 },
   field: { war: 1, command: 2, rule: 4, cunning: 3 },
   shadow: { war: 3, command: 1, rule: 2, cunning: 4 },
+  tide: { war: 2, command: 3, rule: 3, cunning: 2 },
 }
 
 export const TALENT_TIERS: Talent[][] = [

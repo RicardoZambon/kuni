@@ -2,54 +2,56 @@
 
 Made by `npm run sim -- --write`.
 
-792 games, 24 seeds per line, 117 s with 11 workers.
+840 games, 24 seeds per line, 78 s with 11 workers.
 
 | Seat 0 | Wins | Survives | Mean fiefs | Moons | Ends by conquest |
 |---|---|---|---|---|---|
-| plays balanced | 33% | 92% | 4.9 | 50 | 71% |
-| plays fierce | 46% | 92% | 5.5 | 45 | 92% |
-| plays patient | 42% | 100% | 5.7 | 47 | 88% |
-| plays raider | 17% | 88% | 4.3 | 51 | 79% |
-| plays rich | 33% | 92% | 5.3 | 52 | 67% |
-| plays sly | 42% | 100% | 5.6 | 49 | 92% |
-| only spear | 25% | 96% | 4.8 | 50 | 83% |
-| only archer | 33% | 96% | 5.6 | 48 | 83% |
-| only cavalry | 0% | 17% | 0.3 | 50 | 79% |
-| only samurai | 0% | 13% | 0.3 | 49 | 83% |
-| only sapper | 0% | 17% | 0.3 | 52 | 67% |
-| no spear | 21% | 75% | 3.8 | 49 | 83% |
-| no archer | 21% | 75% | 3.5 | 49 | 79% |
-| no cavalry | 25% | 79% | 3.9 | 46 | 92% |
-| no samurai | 8% | 79% | 3.8 | 48 | 92% |
-| no sapper | 25% | 92% | 5.2 | 51 | 79% |
-| no paddies | 4% | 75% | 2.3 | 48 | 79% |
-| no lumber | 42% | 96% | 6.0 | 49 | 88% |
-| no mine | 42% | 96% | 5.2 | 49 | 88% |
-| no village | 25% | 88% | 4.5 | 51 | 88% |
-| no dojo | 25% | 92% | 4.9 | 48 | 83% |
-| no stables | 33% | 92% | 4.8 | 49 | 88% |
-| no shinobi | 25% | 92% | 4.9 | 50 | 79% |
-| no walls | 42% | 92% | 5.3 | 50 | 79% |
-| no gate | 25% | 92% | 4.8 | 50 | 71% |
-| no towers | 33% | 96% | 5.0 | 48 | 88% |
-| no traps | 29% | 92% | 4.7 | 49 | 75% |
-| way of the blade | 33% | 88% | 5.0 | 51 | 75% |
-| way of the stone | 33% | 92% | 4.9 | 50 | 71% |
-| way of the field | 29% | 92% | 4.7 | 50 | 79% |
-| way of the shadow | 46% | 92% | 5.5 | 51 | 67% |
-| never attacks | 0% | 100% | 1.0 | 53 | 58% |
-| no posts, all in the keep | 38% | 88% | 4.4 | 50 | 71% |
+| plays balanced | 46% | 88% | 5.0 | 47 | 88% |
+| plays fierce | 50% | 92% | 5.7 | 47 | 83% |
+| plays patient | 33% | 96% | 5.3 | 52 | 71% |
+| plays raider | 29% | 79% | 3.7 | 51 | 71% |
+| plays rich | 46% | 100% | 5.6 | 49 | 79% |
+| plays sly | 33% | 96% | 5.5 | 53 | 54% |
+| only spear | 42% | 96% | 5.5 | 51 | 83% |
+| only archer | 42% | 100% | 6.3 | 52 | 75% |
+| only cavalry | 0% | 17% | 0.3 | 48 | 88% |
+| only samurai | 0% | 21% | 0.6 | 49 | 88% |
+| only sapper | 0% | 29% | 0.5 | 51 | 71% |
+| no spear | 33% | 75% | 3.6 | 52 | 63% |
+| no archer | 17% | 75% | 3.3 | 52 | 67% |
+| no cavalry | 38% | 83% | 4.8 | 52 | 58% |
+| no samurai | 29% | 88% | 4.6 | 51 | 67% |
+| no sapper | 46% | 96% | 5.8 | 51 | 79% |
+| no paddies | 4% | 83% | 2.1 | 47 | 75% |
+| no lumber | 58% | 92% | 6.0 | 49 | 96% |
+| no mine | 29% | 83% | 4.4 | 47 | 83% |
+| no village | 38% | 79% | 4.6 | 50 | 79% |
+| no dojo | 29% | 92% | 4.8 | 49 | 79% |
+| no stables | 42% | 88% | 5.2 | 47 | 92% |
+| no shinobi | 46% | 88% | 4.9 | 46 | 92% |
+| no walls | 38% | 88% | 5.1 | 46 | 96% |
+| no gate | 38% | 88% | 4.8 | 46 | 88% |
+| no towers | 25% | 79% | 4.0 | 46 | 92% |
+| no traps | 42% | 88% | 5.0 | 47 | 83% |
+| way of the blade | 46% | 92% | 5.3 | 51 | 67% |
+| way of the stone | 46% | 88% | 5.0 | 47 | 88% |
+| way of the field | 38% | 79% | 4.9 | 49 | 79% |
+| way of the shadow | 38% | 92% | 5.3 | 49 | 79% |
+| way of the tide | 33% | 100% | 5.5 | 49 | 83% |
+| seeks an ally | 42% | 83% | 4.8 | 52 | 67% |
+| never attacks | 0% | 100% | 1.0 | 51 | 75% |
+| no posts, all in the keep | 29% | 83% | 4.7 | 50 | 79% |
 
 | Computer clan | Share of all wins |
 |---|---|
-| Seat 0 | 27% |
+| Seat 0 | 33% |
 | Iwagaki | 2% |
-| Kogane | 32% |
-| Kagerō | 4% |
-| Hayakaze | 11% |
-| Akaoni | 23% |
+| Kogane | 31% |
+| Kagerō | 6% |
+| Hayakaze | 7% |
+| Akaoni | 20% |
 
-Battles per game: 43.5, attacker wins 60%. Raids: 9.6, won 86%.
+Battles per game: 43.4, attacker wins 60%. Raids: 9.1, won 87%.
 
 **Fields, same cost on both sides** (attacker in rows, chance to win)
 

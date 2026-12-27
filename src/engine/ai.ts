@@ -1,7 +1,7 @@
 import { CAPITAL, PEACE_UNTIL, UNIT } from './data'
 import { hostOf, resolveBattle, terrainOf } from './battle'
 import { next, type Rng } from './rng'
-import { order } from './orders'
+import { order, truceChance } from './orders'
 import {
   capacity, clanIncome, count, emptyPosts, emptyWings, fiefsOf, hasTalent, HIRE_COST, inTruce, levelLimit, lordOf, mapUnits, neighbours,
   noUnits, officerLimit, officerOf, postOfficers, seasonOf, sumPosts, sumWings, trainRoom, unitsOf, upkeep, warning, workersNeeded, wingOfficers,
@@ -36,7 +36,7 @@ const BUILD: Record<Building, number> = {
 }
 
 /** The simulator uses these to test strategies. The game never sets them. */
-export interface Rules { forbidBuildings?: Building[]; onlyUnits?: Unit[]; neverAttack?: boolean; neverDefend?: boolean }
+export interface Rules { forbidBuildings?: Building[]; onlyUnits?: Unit[]; neverAttack?: boolean; neverDefend?: boolean; seeksOath?: boolean }
 const rules = new Map<number, Rules>()
 export const setRules = (clan: number, r: Rules | null): void => { if (r) rules.set(clan, r); else rules.delete(clan) }
 
@@ -235,6 +235,11 @@ export function playClan(g: Game, id: number): void {
     const b = chooseBuilding(g, clan, f)
     if (b) order(g, id, { type: 'build', fief: f.id, building: b })
   }
+  // Spare rice buys what the works need.
+  if (clan.stores.rice > food * 4 + 180) {
+    const need = clan.stores.iron < 30 ? 'iron' : clan.stores.wood < 60 ? 'wood' : null
+    if (need) order(g, id, { type: 'caravan', give: 'rice', get: need })
+  }
   train(g, clan, t)
   if (clan.officers.length < officerLimit(g, id) && clan.stores.rice > food * 3 + HIRE_COST.rice && clan.stores.iron > 30) {
     const home = fiefsOf(g, id).filter((f) => isBorder(g, id, f)).sort((a, b) => men(b) - men(a))[0]
@@ -242,6 +247,7 @@ export function playClan(g: Game, id: number): void {
   }
   scout(g, clan, t)
   const threatened = new Set(g.marches.filter((m) => m.clan !== id && g.fiefs[m.to]!.owner === id && m.mission !== 'return' && m.left <= warning(g.fiefs[m.to]!)).map((m) => m.to))
+  if (rule.seeksOath) befriend(g, clan, threatened)
   if (!rule.neverAttack) attack(g, clan, t, threatened)
   gather(g, clan, threatened)
   for (const f of fiefsOf(g, id)) {
@@ -251,6 +257,18 @@ export function playClan(g: Game, id: number): void {
       order(g, id, { type: 'post', fief: f.id, posts })
     } else order(g, id, { type: 'post', fief: f.id, posts: suggestPosts(sumPosts(f.posts), postOfficers(f.posts), clan) })
   }
+}
+
+/** Used by the simulator only: looks for an ally and calls it as often as it can. */
+function befriend(g: Game, clan: Clan, threatened: Set<number>): void {
+  if (clan.ally == null) {
+    const rival = g.clans.filter((c) => c.id !== clan.id && c.alive).sort((a, b) => truceChance(g, clan.id, b.id) - truceChance(g, clan.id, a.id))[0]
+    if (!rival || clan.stores.rice < 200) return
+    order(g, clan.id, inTruce(g, clan.id, rival.id) ? { type: 'oath', clan: rival.id } : { type: 'truce', clan: rival.id })
+    return
+  }
+  const enemy = g.fiefs.filter((f) => f.owner !== null && f.owner !== clan.id && neighbours(f.id).some((n) => g.fiefs[n]!.owner === clan.id))
+  for (const to of [...threatened, ...enemy.map((f) => f.id), ...fiefsOf(g, clan.id).map((f) => f.id)]) if (order(g, clan.id, { type: 'call', to }).ok) return
 }
 
 function scout(g: Game, clan: Clan, t: Temper): void {

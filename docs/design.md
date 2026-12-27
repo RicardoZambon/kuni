@@ -14,7 +14,15 @@ What sources say about Ryudragon:
 - Players fought in clans of ten. Each fief had one of five origins and grew through ten levels by winning attacks.
 - An era lasted two months. Then the world started again.
 
-The sources are a player forum post from 2011 and a 2010 list of browser games. We found no exact rules or numbers, so Kuni does not claim to copy any.
+Later research added more. Players and one former developer tell this, and we did not check it against the game:
+
+- It ran from 2004 to 2011. One turn passed every 30 minutes.
+- Technology points, trade carts, heroes and a dragon came with higher levels.
+- Attack slots were limited. Clan mates attacked and defended together.
+- In a later version, spying was a small battle between ninjas.
+- Players missed the clan, the rivalry, the ranking, and checking each morning what had happened.
+
+The sources are fan forum posts, a developer's page and lists of browser games. We found no exact rules or numbers, so Kuni does not claim to copy any.
 
 ## Shape of a game
 
@@ -38,6 +46,13 @@ The sources are a player forum post from 2011 and a 2010 list of browser games. 
 - Works: keep, paddies, lumber camp, mine, village, dojo, stables, shinobi house.
 - Defences: walls, gate, towers, traps. The keep level limits all other levels.
 - A fief can have a steward, who builds alone. This keeps a large realm easy to run.
+
+## Allies and trade
+
+- A clan in truce with you may swear an oath. You can have one ally.
+- You can call the ally every five moons. It sends men who stay in your fief, or raids an enemy and keeps the loot.
+- The oath ends when one side falls or holds 7 fiefs. Nobody helps a clan that is about to win.
+- Caravans turn spare goods into others. The trip takes three moons, and nobody can spend or steal the load. A house on the way of the tide sends two and loses nothing.
 
 ## Troops
 
@@ -101,3 +116,18 @@ The model is aizuri-e, the blue woodblock print. Indigo ink does most of the wor
 - **Interface:** Vue 3 and Vite. The build is one HTML file.
 - **Saves:** browser storage after every order, plus export and import as a file.
 - **Simulator:** computer clans play whole games. It compares strategies, troops and buildings.
+
+## Ideas from the old game that we weighed
+
+| Idea | Choice | Why |
+|---|---|---|
+| Turns that a clock can advance | Kept | One function already advances the world. Stage 2 only calls it on a timer. |
+| Allies who attack and defend with you | Added | Players missed the clan the most. |
+| Five origins | Added a fifth way | Trade gives a use to spare goods. |
+| Trade carts | Added as caravans | A choice between now and later. |
+| Limited attacks | Kept as officers | Every march needs an officer, so officers are the limit. |
+| A report of what happened | Kept | News opens after each moon. Stage 2 must gather all moons since the last visit. |
+| Separate attack and defence troops | Not taken | The main choice here is who stays and who marches. It needs troops that can do both. |
+| Levels only from attacks | Not taken | It would punish a player who defends well. |
+| Spying as a battle | Not taken | Scouts already test the skill of both sides and can be caught. |
+| Eras that start again | Stage 2 | A game alone already has an end and a ranking. |

@@ -21,7 +21,7 @@ export interface Stores { rice: number; wood: number; iron: number }
 
 export type Attribute = 'war' | 'command' | 'rule' | 'cunning'
 export type Attributes = Record<Attribute, number>
-export type Way = 'blade' | 'stone' | 'field' | 'shadow'
+export type Way = 'blade' | 'stone' | 'field' | 'shadow' | 'tide'
 export const TALENTS = [
   'vanguard', 'quartermaster', 'mason',
   'nightMarch', 'riceReform', 'openEyes',
@@ -113,10 +113,18 @@ export interface Clan {
   intel: Record<number, Intel>
   /** Moon when a truce with the other clan ends. */
   truces: Record<number, number>
+  /** The sworn ally. Games saved by older versions have none. */
+  ally?: number | null
+  /** Moon of the last call to the ally. */
+  called?: number
+  caravans?: Caravan[]
   event: PendingEvent | null
   alive: boolean
   hungry: boolean
 }
+
+/** Goods on the road. They cannot be spent or stolen until they arrive. */
+export interface Caravan { goods: keyof Stores; amount: number; left: number }
 
 export interface PendingEvent { key: EventKey; fief: number }
 export type EventKey =
@@ -170,6 +178,10 @@ export type LogEntry =
   | { moon: number; kind: 'officer'; clan: number; name: string }
   | { moon: number; kind: 'wounded'; clan: number; name: string }
   | { moon: number; kind: 'truce'; clan: number; other: number; accepted: boolean }
+  | { moon: number; kind: 'oath'; clan: number; other: number; accepted: boolean }
+  | { moon: number; kind: 'oathOver'; clan: number; other: number }
+  | { moon: number; kind: 'allyMarch'; clan: number; other: number; fief: number; count: number; left: number }
+  | { moon: number; kind: 'caravan'; clan: number; goods: keyof Stores; amount: number }
   | { moon: number; kind: 'fallen'; clan: number }
 
 export interface Outcome { winner: number; reason: 'conquest' | 'renown' }
@@ -201,6 +213,9 @@ export type Order =
   | { type: 'recall'; march: number }
   | { type: 'scout'; from: number; to: number }
   | { type: 'truce'; clan: number }
+  | { type: 'oath'; clan: number }
+  | { type: 'call'; to: number }
+  | { type: 'caravan'; give: keyof Stores; get: keyof Stores }
   | { type: 'attribute'; attribute: Attribute }
   | { type: 'talent'; talent: Talent }
   | { type: 'event'; option: 0 | 1 }
@@ -210,6 +225,6 @@ export type Order =
 export type OrderError =
   | 'over' | 'notYours' | 'busy' | 'maxLevel' | 'keepFirst' | 'stores' | 'people' | 'needsDojo' | 'needsStables'
   | 'queueFull' | 'badCount' | 'noLeader' | 'noRoad' | 'tooMany' | 'truce' | 'noPoint' | 'noTalent' | 'noEvent'
-  | 'tooManyOfficers' | 'unrest' | 'ownFief' | 'already' | 'refused' | 'peace'
+  | 'tooManyOfficers' | 'unrest' | 'ownFief' | 'already' | 'refused' | 'peace' | 'needsTruce' | 'noAlly' | 'noHelp' | 'tooSoon' | 'caravanFull'
 
 export type Result = { ok: true } | { ok: false; error: OrderError }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { canSeeMarch, CAPITAL, count, FIEFS_TO_WIN, income, inTruce, neighbours, PLACES, SCOUT_COST, sumWings, TRUCE_COST, truceChance, UNITS, type March, type Post } from '../../engine'
+import { CALL_COST, CALL_REST, canSeeMarch, CAPITAL, count, helpFor, OATH_COST, OATH_LIMIT, oathChance, fiefsOf, FIEFS_TO_WIN, income, inTruce, neighbours, PLACES, SCOUT_COST, sumWings, TRUCE_COST, truceChance, UNITS, type March, type Post } from '../../engine'
 import { inkOf } from '../art/ink'
 import Cost from '../Cost.vue'
 import Figure from '../Figure.vue'
@@ -11,8 +11,14 @@ const target = computed(() => (ui.target === null ? null : game.value.fiefs[ui.t
 const intel = computed(() => (target.value ? me.value.intel[target.value.id] : undefined))
 const bases = computed(() => (target.value ? neighbours(target.value.id).filter((n) => game.value.fiefs[n]!.owner === ME) : []))
 const scouting = computed(() => game.value.scouts.some((s) => s.clan === ME && s.to === ui.target))
-const truce = computed(() => (target.value?.owner != null && inTruce(game.value, ME, target.value.owner) ? me.value.truces[target.value.owner]! - game.value.moon : 0))
+const truce = computed(() => (target.value?.owner != null && inTruce(game.value, ME, target.value.owner) ? (me.value.truces[target.value.owner] ?? 0) - game.value.moon : 0))
 const marches = computed(() => game.value.marches.filter((m) => canSeeMarch(game.value, ME, m)))
+const friend = computed(() => target.value?.owner != null && target.value.owner === me.value.ally)
+const help = computed(() => (target.value ? helpFor(game.value, ME, target.value.id) : null))
+const rest = computed(() => (me.value.called === undefined ? 0 : Math.max(0, me.value.called + CALL_REST - game.value.moon)))
+/** A clan takes one oath, and none with a clan close to winning. */
+const canSwear = computed(() => truce.value > 0 && me.value.ally == null && game.value.clans[target.value!.owner!]!.ally == null &&
+  fiefsOf(game.value, ME).length < OATH_LIMIT && fiefsOf(game.value, target.value!.owner!).length < OATH_LIMIT)
 const posts: Post[] = ['gate', 'wall', 'fields', 'keep']
 const bestBase = (): number => [...bases.value].sort((a, b) => men(game.value.fiefs[b]!) - men(game.value.fiefs[a]!))[0]!
 const plan = (): void => { ui.planning = { from: bestBase(), to: target.value!.id } }
@@ -29,6 +35,10 @@ const text = (m: March): string => (m.clan === ME ? `${t.value.ui.missions[m.mis
         <div v-for="k in (['rice', 'wood', 'iron'] as const)" :key="k"><dt>{{ t.ui[k] }}</dt><dd>+{{ income(game, target)[k] }}</dd></div></dl>
       <p v-if="target.unrest" class="warn">{{ t.ui.unrest(target.unrest) }}</p>
       <div class="row wrap"><button class="main" @click="ui.fief = target.id; ui.view = 'fief'">{{ t.ui.fief }}</button><button @click="ui.fief = target.id; ui.view = 'defence'">{{ t.ui.defence }}</button><button v-if="bases.length" @click="plan">{{ t.ui.moveHere }}</button></div>
+      <template v-if="me.ally != null">
+        <button class="wide-button" :disabled="!help || rest > 0" @click="give({ type: 'call', to: target.id })"><span>{{ t.ui.callHelp }}</span><Cost :cost="CALL_COST" /></button>
+        <small class="quiet">{{ rest ? t.ui.callRest(rest) : help ? t.ui.helpComes(count(help.units), help.moons) : t.errors.noHelp }}</small>
+      </template>
     </template>
     <template v-else>
       <p v-if="target.owner !== null" class="quiet">{{ t.characters[game.clans[target.owner]!.character] }}</p>
@@ -41,15 +51,24 @@ const text = (m: March): string => (m.clan === ME ? `${t.value.ui.missions[m.mis
         <p v-if="intel.buildings" class="quiet"><template v-for="b in (['walls', 'gate', 'towers', 'traps', 'keep'] as const)" :key="b"><span v-if="intel.buildings[b]" class="tag">{{ t.buildings[b] }} {{ intel.buildings[b] }}</span></template></p>
       </template>
       <p v-else class="note">{{ t.ui.unknown }}</p>
-      <p v-if="truce > 0" class="note">{{ t.ui.truceUntil(truce) }}</p>
+      <p v-if="friend" class="note"><b>{{ t.ui.ally }}.</b> {{ t.ui.allyHelp }}</p>
+      <p v-else-if="truce > 0" class="note">{{ t.ui.truceUntil(truce) }}</p>
       <template v-if="bases.length">
         <div class="stack">
           <button :disabled="scouting" @click="give({ type: 'scout', from: bestBase(), to: target.id })"><span>{{ scouting ? t.ui.scouting : t.ui.scout }}</span><Cost v-if="!scouting" :cost="SCOUT_COST" /></button>
-          <button class="main" :disabled="truce > 0" @click="plan">{{ t.ui.marchHere }}</button>
+          <button class="main" :disabled="friend || truce > 0" @click="plan">{{ t.ui.marchHere }}</button>
         </div>
       </template>
       <p v-else class="quiet">{{ t.ui.noNeighbour }}</p>
-      <template v-if="target.owner !== null && truce <= 0">
+      <template v-if="me.ally != null && !friend && target.owner !== null">
+        <button class="wide-button" :disabled="!help || rest > 0 || truce > 0" @click="give({ type: 'call', to: target.id })"><span>{{ t.ui.callStrike }}</span><Cost :cost="CALL_COST" /></button>
+        <small class="quiet">{{ rest ? t.ui.callRest(rest) : help ? t.ui.strikeComes(count(help.units), help.moons) : t.errors.noHelp }}</small>
+      </template>
+      <template v-if="canSwear">
+        <button class="wide-button" @click="give({ type: 'oath', clan: target.owner! })"><span>{{ t.ui.oath }}</span><Cost :cost="OATH_COST" /></button>
+        <small class="quiet">{{ t.ui.oathHelp(Math.round(oathChance(game, ME, target.owner!) * 100)) }}</small>
+      </template>
+      <template v-if="target.owner !== null && truce <= 0 && !friend">
         <button class="wide-button" @click="give({ type: 'truce', clan: target.owner })"><span>{{ t.ui.truce }}</span><Cost :cost="TRUCE_COST" /></button>
         <small class="quiet">{{ t.ui.truceChance(Math.round(truceChance(game, ME, target.owner) * 100)) }}</small>
       </template>
@@ -59,8 +78,8 @@ const text = (m: March): string => (m.clan === ME ? `${t.value.ui.missions[m.mis
 
   <section><h3>{{ t.ui.marches }}</h3>
     <p v-if="!marches.length" class="quiet">{{ t.ui.noMarches }}</p>
-    <div v-for="m in marches" :key="m.id" class="line" :class="{ bad: m.clan !== ME }">
-      <span><b>{{ text(m) }}</b><br /><small><template v-if="m.clan === ME">{{ count(sumWings(m.wings)) ? `${count(sumWings(m.wings))} ${t.ui.army.toLowerCase()}` : t.ui.officers }}, </template><template v-else>{{ t.ui.incoming }}, </template>{{ t.ui.arrives(m.left) }}</small></span>
+    <div v-for="m in marches" :key="m.id" class="line" :class="{ bad: m.clan !== ME && m.clan !== me.ally }">
+      <span><b>{{ text(m) }}</b><br /><small><template v-if="m.clan === ME">{{ count(sumWings(m.wings)) ? `${count(sumWings(m.wings))} ${t.ui.army.toLowerCase()}` : t.ui.officers }}, </template><template v-else-if="m.clan === me.ally">{{ t.ui.ally }}, </template><template v-else>{{ t.ui.incoming }}, </template>{{ t.ui.arrives(m.left) }}</small></span>
       <button v-if="m.clan === ME && m.mission !== 'return'" class="small" @click="give({ type: 'recall', march: m.id })">{{ t.ui.recall }}</button>
     </div>
   </section>

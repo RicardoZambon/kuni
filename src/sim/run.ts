@@ -21,8 +21,9 @@ const batches: Record<string, [string, Omit<Job, 'seed' | 'group'>][]> = {
   without: UNITS.map((u) => [`no ${u}`, { character: 'balanced', rules: { onlyUnits: UNITS.filter((x) => x !== u) } }]),
   buildings: (['paddies', 'lumber', 'mine', 'village', 'dojo', 'stables', 'shinobi', 'walls', 'gate', 'towers', 'traps'] as const)
     .map((b) => [`no ${b}`, { character: 'balanced', rules: { forbidBuildings: [b] } }]),
-  ways: (['blade', 'stone', 'field', 'shadow'] as const).map((w) => [`way of the ${w}`, { character: 'balanced', way: w }]),
+  ways: (['blade', 'stone', 'field', 'shadow', 'tide'] as const).map((w) => [`way of the ${w}`, { character: 'balanced', way: w }]),
   habits: [
+    ['seeks an ally', { character: 'balanced', rules: { seeksOath: true } }],
     ['never attacks', { character: 'balanced', rules: { neverAttack: true } }],
     ['no posts, all in the keep', { character: 'balanced', rules: { neverDefend: true } }],
   ],

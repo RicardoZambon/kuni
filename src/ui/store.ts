@@ -145,6 +145,10 @@ export function newsText(e: LogEntry): { text: string; bad?: boolean; good?: boo
     case 'officer': return { text: l.officer(e.name) }
     case 'wounded': return { text: l.wounded(e.name), bad: true }
     case 'truce': return { text: e.accepted ? l.truceYes(clanName(e.other)) : l.truceNo(clanName(e.other)), good: e.accepted }
+    case 'oath': return { text: e.accepted ? l.oathYes(clanName(e.other)) : l.oathNo(clanName(e.other)), good: e.accepted }
+    case 'oathOver': return { text: l.oathOver(clanName(e.other)), bad: true }
+    case 'allyMarch': return { text: l.allyMarch(clanName(e.other), e.count, place(e.fief), e.left), good: true }
+    case 'caravan': return { text: l.caravan(e.amount, t.value.ui[e.goods].toLowerCase()) }
     case 'fallen': return { text: l.fallen(clanName(e.clan)) }
     case 'battle': {
       const f = place(e.fief)
