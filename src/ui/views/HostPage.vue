@@ -43,7 +43,7 @@ async function copy(seat: number, e: Event): Promise<void> {
         <p v-if="w.seats.some((s) => net.links[s.id])" class="note">{{ t.net.links }}</p>
         <div>
           <div v-for="s in w.seats" :key="s.id" class="invite">
-            <span><template v-if="s.clanName"><b>{{ s.clanName }}</b>, {{ s.lordName }}<small v-if="s.days !== null" class="quiet"> {{ t.net.lastVisit(s.days) }}</small></template><span v-else class="quiet">{{ t.net.free }}</span></span>
+            <span><template v-if="s.clanName"><b>{{ s.clanName }}</b>, {{ s.lordName }}{{ ' ' }}<small v-if="s.days !== null" class="quiet">{{ t.net.lastVisit(s.days) }}</small></template><span v-else class="quiet">{{ t.net.free }}</span></span>
             <button class="small" @click="ask = { text: t.net.newLinkAsk, run: () => host('link', { seat: s.id }) }">{{ t.net.newLink }}</button>
             <span v-if="net.links[s.id]" class="key"><input :value="net.links[s.id]" readonly :aria-label="t.net.links" /><button class="small main" @click="copy(s.id, $event)">{{ t.net.copy }}</button></span>
           </div></div>

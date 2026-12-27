@@ -1,0 +1,43 @@
+manifestVersion: 1
+id: zambon-kuni
+category: social
+name: Kuni
+version: "0.3.0"
+tagline: A strategy game in feudal Japan for you and your friends
+icon: https://raw.githubusercontent.com/RicardoZambon/kuni/main/deploy/umbrel/icon.svg
+description: >-
+  Kuni is a strategy RPG for the browser. You are the lord of one fief on the island of Akitsu. Build your town, train
+  troops, place them on your defences, scout your neighbours and choose who marches. Every battle report says why it was
+  won or lost.
+
+
+  Host a world for up to six friends. Time passes in moons, for example one every two hours, so everybody plays when they
+  can. The computer plays the clans that are left. You can also play alone. It works on desktop and phone, in English and
+  Brazilian Portuguese.
+
+
+  To start: open the app and enter its password, which Umbrel shows. This opens the page of the host. Create a world, send
+  one invite link to each friend, keep one for yourself, and open the era when everybody has chosen a clan.
+
+
+  Friends outside your home need a VPN such as Tailscale. Open Kuni at an address that they can reach too, because the
+  invite links use the same address.
+releaseNotes: >-
+  First version for Umbrel.
+developer: Ricardo Zambon
+website: https://github.com/RicardoZambon/kuni
+dependencies: []
+repo: https://github.com/RicardoZambon/kuni
+support: https://github.com/RicardoZambon/kuni/issues
+port: 8642
+gallery:
+  - https://raw.githubusercontent.com/RicardoZambon/kuni/main/deploy/umbrel/gallery/1-map.jpg
+  - https://raw.githubusercontent.com/RicardoZambon/kuni/main/deploy/umbrel/gallery/2-fief.jpg
+  - https://raw.githubusercontent.com/RicardoZambon/kuni/main/deploy/umbrel/gallery/3-battle.jpg
+  - https://raw.githubusercontent.com/RicardoZambon/kuni/main/deploy/umbrel/gallery/4-host.jpg
+path: "/#/host"
+defaultUsername: ""
+defaultPassword: ""
+deterministicPassword: true
+submitter: Ricardo Zambon
+submission: https://github.com/RicardoZambon/kuni

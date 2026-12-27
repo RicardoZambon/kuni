@@ -1,17 +1,18 @@
-# Step 1 builds the page and the server. Step 2 keeps only two files and Node.
+# Step 1 builds the page and the server. Step 2 keeps only their files and Node.
+# Step 2 runs no command, so one machine can build the image for every processor.
 FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build
+RUN npm run build && echo '{"type":"module"}' > dist-server/package.json && mkdir /empty
 
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production KUNI_DATA=/data KUNI_PORT=8080
 COPY --from=build /app/dist/index.html dist/index.html
-COPY --from=build /app/dist-server/main.js main.js
-RUN echo '{"type":"module"}' > package.json && mkdir /data && chown node:node /data
+COPY --from=build /app/dist-server/main.js /app/dist-server/package.json ./
+COPY --from=build --chown=node:node /empty /data
 USER node
 VOLUME /data
 EXPOSE 8080

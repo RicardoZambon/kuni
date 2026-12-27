@@ -46,7 +46,7 @@ docker compose start
 | `KUNI_HOST_KEY` | Your own host key, 16 characters or more | made at the first start |
 | `KUNI_BEHIND_PROXY` | `1` if a proxy changes the host name | off |
 
-For Umbrel, see [the template](deploy/umbrel/README.md).
+**Published image:** `ghcr.io/ricardozambon/kuni`, for amd64 and arm64. **On Umbrel:** see [the store entry](deploy/umbrel/README.md).
 
 ## How to play
 

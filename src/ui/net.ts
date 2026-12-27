@@ -162,10 +162,18 @@ export async function openPage(): Promise<void> {
     // The key leaves the address bar, so it does not stay in the history or in a screenshot.
     history.replaceState(null, '', asHost ? '#/host' : '#/')
   }
-  if (asHost) { if (await host(null)) net.page = 'host'; return }
+  if (asHost) {
+    if (await host(null)) net.page = 'host'
+    // The host is not known in this browser yet. No link was used, so no link is wrong.
+    else if (!key) net.page = 'closed'
+    return
+  }
   await refresh()
   if (net.state) listen()
 }
+
+/** Takes a key, or a whole link. */
+export function enterWith(text: string): void { location.hash = `#/enter/${text.trim().split('/').at(-1)}` }
 
 export function startNet(): void {
   if (!document.querySelector('meta[name="kuni-server"]')) return

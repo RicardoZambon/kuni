@@ -1,0 +1,23 @@
+version: "3.7"
+
+services:
+  server:
+    # Pinned by version and digest: see deploy/umbrel/README.md in the Kuni repository.
+    image: ghcr.io/ricardozambon/kuni:0.3.0@sha256:DIGEST
+    # No app_proxy: friends have no account on this Umbrel. Kuni has its own sign-in, and each invite link is a key.
+    ports:
+      - "8642:8080"
+    user: "1000:1000"
+    init: true
+    environment:
+      # The key of the host is Umbrel's app password for this app (deterministicPassword in umbrel-app.yml).
+      KUNI_HOST_KEY: ${APP_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    restart: on-failure

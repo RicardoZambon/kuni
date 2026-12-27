@@ -1,5 +1,5 @@
 node_modules/
 *.log
 .vite/
-data/
+/data/
 dist-server/

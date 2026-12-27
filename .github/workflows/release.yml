@@ -1,0 +1,191 @@
+---
+name: Release
+
+# A tag vX.Y.Z publishes the image for amd64 and arm64 to GHCR and creates a release.
+# The image goes up without a name first. It gets its version only after the checks pass on both processors.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/ricardozambon/kuni
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the tag with the version of the project
+        id: version
+        run: |
+          version="$(jq -r .version package.json)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a release version: $version"; exit 1; }
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::The tag is $GITHUB_REF_NAME, but the project has version $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+
+  build:
+    name: Build and push without a name
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No QEMU: the last step of the Dockerfile only copies files.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.title=Kuni
+            org.opencontainers.image.description=A strategy game in feudal Japan for you and your friends
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.test.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          sbom: true
+          provenance: mode=max
+
+  check:
+    name: Check the image (${{ matrix.processor }})
+    needs: build
+    strategy:
+      matrix:
+        include:
+          - { processor: amd64, machine: ubuntu-latest }
+          - { processor: arm64, machine: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Start it like Umbrel does, use it and restart it
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+          PROCESSOR: ${{ matrix.processor }}
+        run: |
+          docker pull --quiet "${IMAGE}@${DIGEST}"
+          test "$(docker image inspect -f '{{.Architecture}}' "${IMAGE}@${DIGEST}")" = "$PROCESSOR"
+          folder="$(mktemp -d)"
+          sudo chown 1000:1000 "$folder"
+          sudo chmod 755 "$folder"
+          node deploy/check-image.mjs "${IMAGE}@${DIGEST}" "$folder"
+          docker run --rm --read-only --cap-drop ALL "${IMAGE}@${DIGEST}" touch /data/a-new-volume-is-writable
+
+  publish:
+    name: Name, attest and release
+    needs: [test, build, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.test.outputs.version }}
+      DIGEST: ${{ needs.build.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Give the checked image its version
+        run: |
+          docker buildx imagetools create -t "${IMAGE}:${VERSION}" -t "${IMAGE}:${VERSION%.*}" -t "${IMAGE}:latest" "${IMAGE}@${DIGEST}"
+          named="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{.Manifest.Digest}}')"
+          [ "$named" = "$DIGEST" ] || { echo "::error::The named image is $named, but the checked image is $DIGEST."; exit 1; }
+          echo "Image: \`${IMAGE}:${VERSION}@${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ needs.build.outputs.digest }}
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/index.html kuni.html
+          printf 'Image for amd64 and arm64:\n\n```\n%s\n```\n\nTo play alone, download `kuni.html` and open it in a browser.\n' "${IMAGE}:${VERSION}@${DIGEST}" > notes.md
+          gh release create "$GITHUB_REF_NAME" kuni.html --verify-tag --title "Kuni ${VERSION}" --notes-file notes.md
+
+      # Umbrel pulls without an account. A new package on GHCR can start private.
+      - name: Check the anonymous pull
+        continue-on-error: true
+        run: |
+          docker logout ghcr.io
+          if ! docker pull "${IMAGE}@${DIGEST}"; then
+            echo "::warning title=Anonymous pull failed::Make the package public: https://github.com/users/RicardoZambon/packages/container/kuni/settings"
+            exit 1
+          fi

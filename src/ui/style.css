@@ -26,7 +26,7 @@ button.plain, button.link { border: 0; background: none; min-height: 34px; paddi
 button.link, .guide .plain { text-decoration: underline; text-underline-offset: 3px; }
 button.link { min-height: 0; }
 :focus-visible { outline: 3px solid var(--beni); outline-offset: 2px; }
-select, input:not([type]) { min-height: 38px; padding: .25rem .5rem; background: var(--white); border: 1.5px solid var(--sumi); border-radius: 2px; max-width: 100%; }
+select, input:not([type]), input[type=password] { min-height: 38px; padding: .25rem .5rem; background: var(--white); border: 1.5px solid var(--sumi); border-radius: 2px; max-width: 100%; }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--ai); width: 18px; height: 18px; flex: none; }
 .icon { width: 1.25em; height: 1.25em; vertical-align: -.27em; flex: none; }
 .figure { width: 34px; height: 37px; flex: none; }
@@ -144,7 +144,7 @@ button.main .cost .short { color: #ffc3ce; }
 .start { height: 100%; display: grid; } .start > * { grid-area: 1 / 1; } .start .stage { height: 100%; }
 .start-card { z-index: 1; align-self: center; margin-left: clamp(1rem, 7vw, 7rem); width: min(440px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: 1.5rem; border: 1.5px solid var(--sumi); outline: 6px solid var(--kami); }
 .title { display: flex; gap: 1.1rem; align-items: center; } .title h1 { font-size: 3.9rem; line-height: .95; letter-spacing: -.03em; } .title .cartouche { margin: 0; }
-.start form { display: grid; gap: .8rem; min-width: 0; } .start form input:not([type]) { width: 100%; min-width: 0; } .start fieldset { border: 0; display: grid; gap: .2rem; } .start legend { font-weight: 700; } .start form .two label { display: grid; gap: .2rem; font-size: .94rem; align-content: end; } .start form .row button { flex: 1; }
+.start form { display: grid; gap: .8rem; min-width: 0; } .start form input:not([type]), .start form input[type=password] { width: 100%; min-width: 0; } .start fieldset { border: 0; display: grid; gap: .2rem; } .start legend { font-weight: 700; } .start form .two label { display: grid; gap: .2rem; font-size: .94rem; align-content: end; } .start form .row button { flex: 1; }
 
 @media (max-width: 1240px) {
   .top { gap: .9rem; padding: .4rem .7rem; } .stores { gap: .9rem; }
