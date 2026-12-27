@@ -50,7 +50,7 @@ async function center(): Promise<void> {
   const box = stage.value
   if (!box || onLand.value || box.scrollWidth <= box.clientWidth) return
   const at = PLACES[ui.planning?.to ?? ui.target ?? fief.value.id]!
-  box.scrollTo({ left: (at.x / 1000) * box.scrollWidth - box.clientWidth / 2, behavior: 'smooth' })
+  box.scrollTo({ left: (at.x / 1000) * box.scrollWidth - box.clientWidth / 2, top: (at.y / 700) * box.scrollHeight - box.clientHeight / 2, behavior: 'smooth' })
 }
 watch(() => [ui.game === null, ui.view, ui.target], center, { immediate: true })
 watch(() => [ui.view, ui.target, ui.planning, ui.fief], () => panel.value?.scrollTo({ top: 0 }))
@@ -95,7 +95,7 @@ function pickFile(e: Event): void { const f = (e.target as HTMLInputElement).fil
       <button v-for="i in ([0, 1] as const)" :key="i" class="choice" @click="give({ type: 'event', option: i })"><span><b>{{ event.words.options[i] }}</b><small>{{ event.words.effects[i] }}</small></span><Cost v-if="event.options[i].cost" :cost="event.options[i].cost!" /></button></Modal>
     <Modal v-else-if="ui.ending && game.outcome" :title="game.outcome.winner === ME ? t.ui.won : t.ui.lostTitle" @close="ui.ending = false">
       <div class="ending"><svg viewBox="-22 -22 44 44"><circle r="21" :fill="inkOf(game.outcome.winner)" /><g v-html="crest(game.outcome.winner)" /></svg>
-        <p>{{ game.outcome.reason === 'renown' ? t.ui.wonRenown(game.clans[game.outcome.winner]!.name) : game.outcome.winner === ME ? t.ui.wonText(me.name) : t.ui.lostText(game.clans[game.outcome.winner]!.name) }}</p></div>
+        <p>{{ !me.alive ? t.ui.fellText(me.name) : game.outcome.reason === 'renown' ? t.ui.wonRenown(game.clans[game.outcome.winner]!.name) : game.outcome.winner === ME ? t.ui.wonText(me.name) : t.ui.lostText(game.clans[game.outcome.winner]!.name) }}</p></div>
       <div class="row"><button @click="ui.ending = false">{{ t.ui.look }}</button><button class="main" @click="ui.game = null">{{ t.ui.again }}</button></div></Modal>
     <Modal v-if="ui.help" wide :title="t.ui.help" @close="ui.help = false"><div v-for="h in t.help" :key="h.title"><h3>{{ h.title }}</h3><p>{{ h.text }}</p></div></Modal>
     <Modal v-if="ui.menu" :title="t.ui.menu" @close="ui.menu = false"><div class="stack">

@@ -28,9 +28,9 @@ export interface Stand { units: Units; officers: number }
 export function drawPosts(posts: Record<Post, Stand>, works: Buildings, season: Season, owner: number | null, selected: Post | null, names: Record<Post, string>): string {
   const p = PRINT[season], snow = season === 'winter', color = inkOf(owner), blue = snow ? p.roof : INK.ai
   const mark = (post: Post, x: number, y: number): string => {
-    const s = posts[post], text = `${names[post]}  ${count(s.units)}`, w = text.length * 10 + 26
-    return `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-15" width="${w}" height="30" rx="2" fill="${selected === post ? INK.beni : INK.kami}" stroke="${INK.sumi}" stroke-width="1.300"/>` +
-      `<text text-anchor="middle" y="6.500" font-size="19" fill="${selected === post ? '#fff' : INK.sumi}">${text}</text></g>` +
+    const s = posts[post], text = `${names[post]}  ${count(s.units)}`, w = text.length * 13 + 26
+    return `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-18" width="${w}" height="36" rx="2" fill="${selected === post ? INK.beni : INK.kami}" stroke="${INK.sumi}" stroke-width="1.300"/>` +
+      `<text text-anchor="middle" y="8.500" font-size="25" fill="${selected === post ? '#fff' : INK.sumi}">${text}</text></g>` +
       Array.from({ length: s.officers }, (_, i) => banner(x + w / 2 + 10 + i * 22, y + 15, 0.75, owner)).join('')
   }
   const zone = (post: Post, art: string): string => `<g data-post="${post}" class="spot">${art}</g>`
@@ -62,7 +62,7 @@ export function drawPosts(posts: Record<Post, Stand>, works: Buildings, season: 
   let fields = `<rect x="0" y="425" width="1000" height="220" fill="transparent"/>`
   for (let i = 0; i < 12; i++) fields += shape(`M${30 + (i % 6) * 165 - Math.floor(i / 6) * 30} ${448 + Math.floor(i / 6) * 84}h140l-20 58h-140Z`, p.rice, INK.sumi, 1, 'stroke-opacity=".5" opacity=".8"')
   for (let i = 0; i < works.traps * 3; i++) { const x = 60 + i * 64; fields += `<path d="M${x - 9} 606L${x + 7} 584M${x + 9} 606L${x - 7} 584" stroke="#7a5a33" stroke-width="4" stroke-linecap="round"/>` }
-  return `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('skyP', p.skyTop, p.sky, [0, 0.35])}${bokashi('groundP', p.land, p.hill, [0, 1])}${grain('grainP')}</defs>
+  return `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('skyP', p.skyTop, p.sky, [0, 0.35])}${bokashi('groundP', p.land, p.hill, [0, 1])}${grain('grainP')}</defs><rect x="-300" y="-2000" width="1600" height="1810" fill="${p.skyTop}"/><rect x="-300" y="890" width="1600" height="1500" fill="${p.hill}"/>
     <rect x="-300" y="-200" width="1600" height="500" fill="url(#skyP)"/><rect x="-300" y="250" width="1600" height="700" fill="url(#groundP)"/>${shape('M-300 250Q-80 120 90 196Q220 120 330 214Q520 150 700 212Q820 110 960 190Q1120 130 1300 240V270H-300Z', p.far, p.far)}<path d="M-300 250H1300V270H-300Z" fill="${p.land}"/><path d="M-300 250H1300" stroke="${INK.sumi}"/>
     ${zone('keep', keep + crowd(posts.keep.units, 500, 238, 330, color, 20) + mark('keep', 500, 36))}
     ${zone('wall', wall + crowd(posts.wall.units, 290, base - wh - 4, 530, color, 16) + mark('wall', 290, base + 20))}${towers}

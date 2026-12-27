@@ -150,7 +150,7 @@ button.main .cost .short { color: #ffc3ce; }
   .game { grid-template: 'top' auto 'stage' 38% 'panel' 1fr 'nav' auto / 100%; }
   .top { flex-wrap: wrap; gap: .1rem .8rem; padding: .35rem .7rem; } .house { font-size: 1.1rem; min-height: 36px; } .house svg { width: 28px; height: 28px; } .when { padding-left: .8rem; margin-right: auto; } .menu-button { order: 2; min-height: 36px; }
   .stores { order: 3; width: 100%; margin: 0; justify-content: space-between; gap: .4rem; } .stores > div { font-size: 1rem; gap: .25rem; } .stores small { margin-left: .2rem; }
-  .stage.wide { overflow-x: auto; scrollbar-width: none; } .stage.wide .sheet { width: 170%; min-width: 640px; }
+  .stage.wide { overflow: auto; scrollbar-width: none; } .stage.wide .sheet { width: 800px; height: 560px; }
   .cartouche { margin: .5rem; font-size: 1.1rem; padding: .4rem .2rem; } .cartouche small { font-size: .8rem; } .start .cartouche { font-size: 1.6rem; }
   .panel { border-left: 0; border-top: 1.5px solid var(--sumi); }
   .nav { padding-bottom: env(safe-area-inset-bottom); } .nav button { flex-direction: column; gap: 0; padding: .3rem .1rem; font-size: .78rem; min-height: 56px; min-width: 0; } .nav .icon { width: 1.5rem; height: 1.5rem; } .nav .dot { position: absolute; top: 6px; right: 18%; }
