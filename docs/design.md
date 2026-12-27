@@ -21,7 +21,7 @@ The sources are a player forum post from 2011 and a 2010 list of browser games. 
 - One turn is one moon. Three moons make a season and twelve make a year.
 - A game lasts at most 60 moons, about two to four hours.
 - Before moon 7 clans may only attack free land. Nobody falls in the opening.
-- You win at once when you hold 8 of the 14 fiefs. If nobody does, the clan with the most renown wins after moon 60.
+- You win at once when you hold 8 of the 14 fiefs. If nobody does, the best score wins after moon 60: renown plus 15 for each fief.
 - You lose when you hold no fief.
 
 ## The lord
@@ -43,8 +43,8 @@ The sources are a player forum post from 2011 and a 2010 list of browser games. 
 
 | Troop | Good against | Weak against | Role |
 |---|---|---|---|
-| Spearmen | Cavalry | Archers, samurai | Cheap line, holds the gate |
-| Archers | Spearmen, samurai | Cavalry | Best on the wall |
+| Spearmen | Cavalry | Samurai | Cheap line, holds the gate |
+| Archers | Samurai | Cavalry in the fields | Best on the wall |
 | Cavalry | Archers, sappers | Spearmen | Rules the fields, useless on walls |
 | Samurai | Spearmen | Archers | Strong everywhere, expensive |
 | Sappers | Walls and gates | Everyone | Open the way |

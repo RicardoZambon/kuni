@@ -1,6 +1,6 @@
 /**
- * Plays many games in parallel and writes docs/simulation.md.
- * Usage: npm run sim [-- --games 24] [-- --only characters,units] [-- --write]
+ * Plays many games in parallel. With --write it also records docs/simulation-data.md.
+ * Usage: npm run sim [-- --games 10] [-- --only characters,units] [-- --write]
  */
 import { writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -10,7 +10,7 @@ import type { BattleInput } from '../engine/battle'
 import type { Job, Row } from './play'
 
 const arg = (name: string): string | undefined => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? undefined : process.argv[i + 1] }
-const games = Number(arg('games') ?? 24)
+const games = Number(arg('games') ?? 10)
 const only = arg('only')?.split(',')
 const seeds = Array.from({ length: games }, (_, i) => 1000 + i * 37)
 
@@ -31,7 +31,7 @@ const jobs: Job[] = Object.entries(batches).filter(([k]) => !only || only.includ
   .flatMap(([, list]) => list.flatMap(([group, job]) => seeds.map((seed) => ({ ...job, group, seed }))))
 
 const started = Date.now()
-const workers = Math.max(1, Math.min(Number(arg('workers') ?? 8), Math.floor(availableParallelism() / 2)))
+const workers = Math.max(1, Math.min(Number(arg('workers') ?? 11), Math.floor(availableParallelism() / 2)))
 const rows: Row[] = []
 await Promise.all(Array.from({ length: workers }, (_, w) => new Promise<void>((resolve, reject) => {
   const worker = new Worker(new URL('./worker.ts', import.meta.url), { workerData: jobs.filter((_, i) => i % workers === w), execArgv: ['--import', 'tsx'] })

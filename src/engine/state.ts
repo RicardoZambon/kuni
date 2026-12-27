@@ -53,7 +53,7 @@ export const levelLimit = (fief: Fief, building: Building): number =>
   building === 'keep' ? MAX_LEVEL : Math.min(MAX_LEVEL, fief.buildings.keep + 1)
 
 export function trainCost(clan: Clan, unit: Unit, n: number): Stores {
-  const k = (n / 10) * (clan.way === 'blade' && unit === 'samurai' ? 0.85 : 1)
+  const k = (n / 10) * (clan.way === 'blade' && unit === 'samurai' ? 0.9 : 1)
   const c = UNIT[unit].cost
   return { rice: Math.ceil(c.rice * k), wood: Math.ceil(c.wood * k), iron: Math.ceil(c.iron * k) }
 }

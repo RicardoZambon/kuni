@@ -12,7 +12,7 @@ const nextTalent = computed(() => TALENT_LEVELS.find((l) => l > me.value.level))
 const order = computed(() => [...ranking(game.value), ...game.value.clans.filter((c) => !c.alive).map((c) => c.id)])
 </script>
 <template>
-  <section><header class="lord"><svg viewBox="-22 -22 44 44"><circle r="21" :fill="inkOf(ME)" /><g v-html="crest(ME)" /></svg><div><h2>{{ lord.name }}</h2><p class="quiet">{{ t.ways[me.way] }}. {{ where(lord) }}.</p></div></header>
+  <section><header class="lord"><svg viewBox="-22 -22 44 44"><circle r="21" :fill="inkOf(ME)" /><g v-html="crest(ME)" /></svg><div><h2>{{ lord.name }}</h2><p class="quiet">{{ t.ways[me.way] }}, {{ where(lord) }}.</p></div></header>
     <div class="row"><b>{{ t.ui.levelN(me.level) }}</b><span class="quiet">{{ t.ui.xp }}: {{ me.level < 10 ? `${me.xp} / ${xpNeeded(me.level)}` : t.ui.max }}</span></div>
     <div class="bar"><i :style="{ width: `${me.level < 10 ? (100 * me.xp) / xpNeeded(me.level) : 100}%` }" /></div>
     <p v-if="me.points" class="note">{{ t.ui.points(me.points) }}</p>
