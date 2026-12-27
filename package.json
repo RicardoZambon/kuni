@@ -1,13 +1,15 @@
 {
   "name": "kuni",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && npm run build:server",
+    "build:server": "vite build --config vite.server.ts",
+    "start": "node dist-server/main.js",
     "sim": "tsx src/sim/run.ts"
   },
   "dependencies": {

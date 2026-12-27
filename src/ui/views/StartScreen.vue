@@ -1,19 +1,14 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
-import { newGame, type Difficulty, type Way } from '../../engine'
+import { reactive, ref } from 'vue'
+import { type Difficulty, type Way } from '../../engine'
 import { begin, hasSave, importFile, load, t, ui } from '../store'
-import { drawTown } from '../art/town'
+import { cover } from '../art/cover'
 
 const form = reactive({ lordName: 'Tsubame Aki', clanName: 'Tsubame', way: 'blade' as Way, difficulty: 'even' as Difficulty, tutorial: !hasSave() })
 const setting = ref(false)
 const saved = hasSave()
 const ways: Way[] = ['blade', 'stone', 'field', 'shadow', 'tide'], levels: Difficulty[] = ['calm', 'even', 'harsh']
-const scene = computed(() => {
-  const g = newGame({ seed: 8, difficulty: 'even', tutorial: false, clanName: '', lordName: '', way: 'blade' })
-  const f = g.fiefs[1]!
-  Object.assign(f.buildings, { keep: 4, paddies: 4, lumber: 3, mine: 3, village: 4, dojo: 3, stables: 2, shinobi: 2, walls: 3, gate: 3, towers: 2, traps: 0 })
-  return drawTown(g, f)
-})
+const scene = cover()
 function start(): void {
   begin({ ...form, lordName: form.lordName.trim() || 'Tsubame Aki', clanName: form.clanName.trim() || 'Tsubame', seed: Math.floor(Math.random() * 2 ** 31) })
 }

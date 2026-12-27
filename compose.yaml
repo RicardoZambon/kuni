@@ -1,0 +1,16 @@
+services:
+  kuni:
+    build: .
+    image: kuni:local
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - kuni-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+volumes:
+  kuni-data:

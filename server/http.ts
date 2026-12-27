@@ -4,7 +4,8 @@ import type { NetError } from './protocol'
 import { Refused, type Service, type Who } from './service'
 
 const BODY_LIMIT = 16 * 1024
-const COOKIE = 'kuni'
+/** The host may also play, so each role has its own cookie. */
+const COOKIE = { host: 'kuni_host', player: 'kuni_seat' }
 const STATUS: Partial<Record<NetError, number>> = { badLink: 401, notAllowed: 403, noWorld: 404, tooMany: 429 }
 
 /** A bucket of tokens for each visitor. It fills again with time. */
@@ -44,7 +45,7 @@ function read(req: IncomingMessage): Promise<Record<string, unknown>> {
   })
 }
 
-export function serve(service: Service, page: string): Server {
+export function serve(service: Service, page: string, behindProxy = false): Server {
   // The page is one file with its script inside. Only that script may run.
   const marked = page.replace('<head>', '<head><meta name="kuni-server" content="1" />')
   const scripts = [...marked.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`)
@@ -83,28 +84,31 @@ export function serve(service: Service, page: string): Server {
   async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
     const address = req.socket.remoteAddress ?? ''
     if (!byAddress.take(address)) throw new Refused('tooMany')
-    const token = /(?:^|;\s*)kuni=([\w-]{20,100})(?:;|$)/.exec(req.headers.cookie ?? '')?.[1]
-    const cookie = (value: string, age: number): Record<string, string> => ({
-      'Set-Cookie': `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`,
+    const held = (name: string): string | undefined => new RegExp(`(?:^|;\\s*)${name}=([\\w-]{20,100})(?:;|$)`).exec(req.headers.cookie ?? '')?.[1]
+    const cookie = (role: keyof typeof COOKIE, value: string, age: number): Record<string, string> => ({
+      'Set-Cookie': `${COOKIE[role]}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''}`,
     })
     const post = req.method === 'POST'
-    // Another site must not send orders with the cookie of a player.
+    // Another site must not send orders with the cookie of a player. The strict cookie and the JSON type stop it too,
+    // so a proxy that changes the host name may turn this check off.
     const origin = req.headers.origin
-    if (post && origin !== undefined && (!URL.canParse(origin) || new URL(origin).host !== req.headers.host)) throw new Refused('notAllowed')
+    if (post && !behindProxy && origin !== undefined && (!URL.canParse(origin) || new URL(origin).host !== req.headers.host)) throw new Refused('notAllowed')
     if (post && path === '/api/enter') {
       if (!entering.take(address)) throw new Refused('tooMany')
       const { token: fresh, host } = service.enter((await read(req)).key)
-      if (token) service.leave(token)
-      return send(res, 200, { host }, cookie(fresh, 60 * 24 * 3600))
+      const role = host ? 'host' : 'player', old = held(COOKIE[role])
+      if (old) service.leave(old)
+      return send(res, 200, { host }, cookie(role, fresh, 60 * 24 * 3600))
     }
-    const who: Who | null = service.who(token)
-    if (!who || !token) throw new Refused('badLink')
+    const asHost = path === '/api/host' || path.startsWith('/api/host/')
+    const token = held(asHost ? COOKIE.host : COOKIE.player), who: Who | null = service.who(token)
+    if (!who || !token || who.host !== asHost) throw new Refused('badLink')
     if (!byPerson.take(who.host ? 'host' : `seat ${who.seat}`)) throw new Refused('tooMany')
-    if (post && path === '/api/leave') { service.leave(token); return send(res, 200, { ok: true }, cookie('', 0)) }
+    if (post && path === '/api/leave') { service.leave(token); return send(res, 200, { ok: true }, cookie('player', '', 0)) }
 
     if (who.host) {
-      if (!post && path === '/api/me') return send(res, 200, { host: true, worlds: service.hostView() })
-      if (!post || !path.startsWith('/api/host/')) throw new Refused('notAllowed')
+      if (!post && path === '/api/host') return send(res, 200, { worlds: service.hostView() })
+      if (!post) throw new Refused('notAllowed')
       const b = await read(req), id = (k: string): number => { const v = b[k]; if (typeof v !== 'number' || !Number.isInteger(v)) throw new Refused('badRequest'); return v }
       let links: { seat: number; key: string }[] = []
       switch (path) {
@@ -116,11 +120,11 @@ export function serve(service: Service, page: string): Server {
         case '/api/host/remove': service.remove(id('world')); break
         default: throw new Refused('notAllowed')
       }
-      return send(res, 200, { host: true, worlds: service.hostView(), links })
+      return send(res, 200, { worlds: service.hostView(), links })
     }
 
     const { seat } = who
-    if (!post && path === '/api/me') { service.tick(service.worldOf(seat)); return send(res, 200, { host: false, state: service.state(seat) }) }
+    if (!post && path === '/api/me') { service.tick(service.worldOf(seat)); return send(res, 200, { state: service.state(seat) }) }
     if (!post && path === '/api/stream') {
       if (streams.size >= 200 || [...streams].filter((s) => s.seat === seat).length >= 6) throw new Refused('tooMany')
       res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
@@ -139,7 +143,7 @@ export function serve(service: Service, page: string): Server {
       case '/api/order': return send(res, 200, { ...service.order(seat, b.id, b.order), state: service.state(seat) })
       default: throw new Refused('notAllowed')
     }
-    return send(res, 200, { host: false, state: service.state(seat) })
+    return send(res, 200, { state: service.state(seat) })
   }
 
   const server = createServer({ maxHeaderSize: 8192, headersTimeout: 10_000, requestTimeout: 20_000 }, (req, res) => {

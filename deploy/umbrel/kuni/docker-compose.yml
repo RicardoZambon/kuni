@@ -1,0 +1,20 @@
+services:
+  app_proxy:
+    environment:
+      APP_HOST: STORE-kuni_server_1
+      APP_PORT: 8080
+      # Friends have no Umbrel account. Each invite link is a key.
+      PROXY_AUTH_ADD: "false"
+
+  server:
+    # Not published yet. Put the address and the digest of your own image here.
+    image: REGISTRY/kuni:0.2.0@sha256:DIGEST
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    environment:
+      KUNI_HOST_KEY: ${APP_PASSWORD}
+      # The proxy may change the host name of a request.
+      KUNI_BEHIND_PROXY: "1"
+    volumes:
+      - ${APP_DATA_DIR}/data/world:/data

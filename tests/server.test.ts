@@ -139,9 +139,9 @@ describe('over HTTP', () => {
       const a = await enter(keys[0]!), host = await enter(hostKey)
       const mine = await (await call('/api/me', undefined, a)).json() as { state: { game: { seed: number } } }
       expect(mine.state.game.seed).toBe(0)
-      for (const path of ['/api/host/start', '/api/host/remove', '/api/host/link']) expect((await call(path, { world: 1, seat: 2 }, a)).status).toBe(403)
-      expect((await call('/api/order', { id: id(), order: build }, host)).status).toBe(403)
-      expect(JSON.stringify(await (await call('/api/me', undefined, host)).json())).not.toMatch(/stores|posts|seed/)
+      for (const path of ['/api/host/start', '/api/host/remove', '/api/host/link']) expect((await call(path, { world: 1, seat: 2 }, a)).status).toBe(401)
+      expect((await call('/api/order', { id: id(), order: build }, host)).status).toBe(401)
+      expect(JSON.stringify(await (await call('/api/host', undefined, host)).json())).not.toMatch(/stores|posts|seed/)
       expect((await call('/api/order', { id: id(), order: build }, a, { origin: 'http://evil.example' })).status).toBe(403)
       expect((await call('/api/order', { id: id(), order: build }, a, { 'content-type': 'text/plain' })).status).toBe(400)
       expect((await call('/api/order', '{"id":', a)).status).toBe(400)

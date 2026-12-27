@@ -90,7 +90,9 @@ export function begin(setup: Setup): void {
 
 /** Gives an order for this seat. Says why when the engine refuses. */
 export async function give(o: Order): Promise<boolean> {
-  const r = remote ? await remote(o) : order(ui.game!, ME, o)
+  let r: Result
+  // The connection tells about its own problems.
+  try { r = remote ? await remote(o) : order(ui.game!, ME, o) } catch { return false }
   if (!r.ok) { say(t.value.errors[r.error]); return false }
   follow()
   save()
@@ -102,6 +104,17 @@ export function keepPlace(): void {
   if (ui.game!.fiefs[ui.fief]!.owner === ME) return
   if (myFiefs.value[0]) ui.fief = myFiefs.value[0].id
   else if (ui.view === 'fief' || ui.view === 'defence') ui.view = 'map'
+}
+/** Shows the world as the server sent it. The first time, the screen starts at the map. */
+export function show(g: Game, first: boolean, read: number): void {
+  const before = ui.game
+  if (first || !before) { open({ app: 'kuni', game: g, guide: -1, read }); return }
+  const known = new Set(before.reports.map((r) => r.id)), fresh = g.reports.filter((r) => !known.has(r.id))
+  ui.game = g
+  if (g.moon !== before.moon) ui.planning = null
+  keepPlace()
+  if (fresh.length) ui.battle = fresh.at(-1)!.id
+  if (g.outcome && !before.outcome) ui.ending = true
 }
 export function passMoon(): void {
   const g = ui.game!

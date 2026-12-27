@@ -13,7 +13,7 @@ if (given !== undefined && given.length < 16) { console.error('KUNI_HOST_KEY nee
 const fresh = service.hostKey(given, process.argv.includes('--new-host-link'))
 if (fresh) console.log(`\nLink of the host. Keep it: it is shown only once.\n  http://localhost:${port}/#/enter/${fresh}\nTo get another one, start the server once with --new-host-link.\n`)
 
-const server = serve(service, page)
+const server = serve(service, page, process.env.KUNI_BEHIND_PROXY === '1')
 const tick = (): void => { try { service.tick() } catch (e) { console.error(e) } }
 tick()
 const clock = setInterval(tick, 1000)

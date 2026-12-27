@@ -3,7 +3,18 @@ import type { Attribute, Building, Character, Difficulty, EventKey, FactorKey, O
 const men = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
 interface EventText { title: string; text: string; options: [string, string]; effects: [string, string] }
+const net_pt = {
+    loading: 'Abrindo o mundo…', closed: 'Este servidor guarda mundos para amigos.', closedHelp: 'Abra o link do convite que você recebeu. Quem cuida do servidor cria os convites.', lost: 'Este link não vale mais.', lostHelp: 'Peça um link novo a quem cuida do servidor.',
+    alone: 'Jogar sem amigos', retry: 'Tentar de novo', room: 'Escolha seu clã', save: 'Entrar no mundo', change: 'Salvar mudanças', waiting: 'Você está no mundo. O jogo começa quando o anfitrião abrir a era.', nextEra: 'Uma era está em andamento. Você entra na próxima.', people: 'Quem já chegou', you: 'você',
+    next: 'Próxima lua', newEra: 'Nova era', paused: 'Em pausa', offline: 'Sem conexão. Tentando de novo…', since: 'Desde a sua última visita', steward: 'Você ficou longe, e o intendente cuidou da casa. Ele construiu, treinou e defendeu, mas não começou guerras.', eras: 'Eras passadas', eraLine: (n: number, w: string) => `Era ${n}: ${w}`, leave: 'Sair deste navegador', leaveHelp: 'Para voltar, abra o link do convite.',
+    host: 'Mundos deste servidor', hostHelp: 'Guarde o endereço desta página. Aqui você cria mundos e convites, mas não vê os segredos dos clãs.', newWorld: 'Criar mundo', worldName: 'Nome do mundo', seats: 'Convites', moonLength: 'Duração da lua, em minutos', awayMoons: 'Luas sem visita até o intendente assumir', catchUp: 'Máximo de luas a recuperar se o servidor parar',
+    links: 'Mande um link para cada pessoa. Eles aparecem só agora.', copy: 'Copiar', copied: 'Link copiado.', free: 'Convite ainda não usado', newLink: 'Trocar o link', newLinkAsk: 'O link antigo e os navegadores que o usaram param de funcionar. Trocar?', addSeat: 'Mais um convite', start: 'Abrir a era', startHelp: 'Quem ainda não escolheu um clã fica para a próxima era. O computador joga com os clãs que sobrarem.', pause: 'Pausar', resume: 'Continuar', remove: 'Apagar o mundo', removeAsk: 'O mundo e a sua história somem para sempre. Apagar?', yes: 'Sim', no: 'Não',
+    status: (era: number, moon: number) => `Era ${era}, lua ${moon}`, notStarted: 'Ainda não começou', over: 'Era terminada', lastVisit: (d: number): string => d === 0 ? 'visitou hoje' : d === 1 ? 'visitou há 1 dia' : `visitou há ${d} dias`,
+    errors: { badLink: 'Este link não vale mais.', badName: 'Use só letras, números, espaços e hifens.', nameTaken: 'Este nome de clã já existe.', badRequest: 'O servidor não entendeu o pedido.', notStarted: 'O jogo ainda não começou.', started: 'Esta era já começou.', paused: 'O mundo está em pausa.', nobody: 'Ninguém escolheu um clã ainda.', full: 'Não cabe mais.', noWorld: 'Este mundo não existe mais.', tooMany: 'Pedidos demais. Espere um pouco.', notAllowed: 'Não permitido.', offline: 'Sem conexão com o servidor.' },
+}
+
 export interface Texts {
+  net: typeof net_pt
   units: Record<Unit, string>; unitHelp: Record<Unit, string>
   buildings: Record<Building, string>; buildingHelp: Record<Building, string>
   posts: Record<Post, string>; postHelp: Record<Post, string>
@@ -133,6 +144,7 @@ export const pt: Texts = {
     carpenters: { title: 'Carpinteiros do templo', text: 'Eles terminaram um grande salão e procuram trabalho antes da chuva.', options: ['Contratar', 'Agradecer'], effects: ['35 de arroz. A obra acaba nesta lua, ou +70 de madeira.', 'Nada muda.'] },
     spy: { title: 'Um espião na cozinha', text: 'A guarda pegou alguém que contava os sacos de arroz para um vizinho.', options: ['Interrogar', 'Devolver com um presente'], effects: ['Relato completo de um feudo inimigo.', '20 de arroz. Trégua de 4 luas com o vizinho.'] },
   },
+  net: net_pt,
   ui: ui_pt,
   guide: [
     { title: 'Bem-vindo a Kawabe', text: 'Este feudo é seu. Abra Feudo para ver a cidade e construa uma serraria maior. A madeira faz todo o resto.' },
@@ -264,6 +276,15 @@ export const en: Texts = {
     deserters: { title: 'Soldiers without a banner', text: 'Twenty spearmen ran from another clan. They offer you their spears.', options: ['Accept', 'Send them back'], effects: ['+20 spearmen. −3 renown.', '+6 renown.'] },
     carpenters: { title: 'Temple carpenters', text: 'They finished a great hall and want work before the rain.', options: ['Hire them', 'Thank them'], effects: ['35 rice. Your work ends this moon, or +70 wood.', 'Nothing changes.'] },
     spy: { title: 'A spy in the kitchen', text: 'The guards caught someone who was counting rice bags for a neighbour.', options: ['Question them', 'Return them with a gift'], effects: ['A full report on one enemy fief.', '20 rice. A 4-moon truce with the neighbour.'] },
+  },
+  net: {
+    loading: 'Opening the world…', closed: 'This server keeps worlds for friends.', closedHelp: 'Open the invite link that you received. The host of the server makes the invites.', lost: 'This link no longer works.', lostHelp: 'Ask the host for a new link.',
+    alone: 'Play without friends', retry: 'Try again', room: 'Choose your clan', save: 'Enter the world', change: 'Save changes', waiting: 'You are in the world. The game starts when the host opens the era.', nextEra: 'An era is running. You enter in the next one.', people: 'Who is here', you: 'you',
+    next: 'Next moon', newEra: 'New era', paused: 'Paused', offline: 'No connection. Trying again…', since: 'Since your last visit', steward: 'You were away, and the steward kept the house. They built, trained and defended, but started no war.', eras: 'Past eras', eraLine: (n, w) => `Era ${n}: ${w}`, leave: 'Leave this browser', leaveHelp: 'To come back, open your invite link.',
+    host: 'Worlds on this server', hostHelp: 'Keep the address of this page. Here you make worlds and invites, but you do not see the secrets of the clans.', newWorld: 'Create world', worldName: 'Name of the world', seats: 'Invites', moonLength: 'Length of a moon, in minutes', awayMoons: 'Moons without a visit until the steward takes over', catchUp: 'Most moons to catch up if the server stops',
+    links: 'Send one link to each person. They appear only now.', copy: 'Copy', copied: 'Link copied.', free: 'Invite not used yet', newLink: 'Replace the link', newLinkAsk: 'The old link and the browsers that used it stop working. Replace it?', addSeat: 'One more invite', start: 'Open the era', startHelp: 'People who have not chosen a clan wait for the next era. The computer plays the clans that are left.', pause: 'Pause', resume: 'Go on', remove: 'Delete the world', removeAsk: 'The world and its history are gone forever. Delete it?', yes: 'Yes', no: 'No',
+    status: (era, moon) => `Era ${era}, moon ${moon}`, notStarted: 'Not started yet', over: 'Era ended', lastVisit: (d) => d === 0 ? 'visited today' : d === 1 ? 'visited 1 day ago' : `visited ${d} days ago`,
+    errors: { badLink: 'This link no longer works.', badName: 'Use only letters, numbers, spaces and hyphens.', nameTaken: 'This clan name is taken.', badRequest: 'The server did not understand the request.', notStarted: 'The game has not started yet.', started: 'This era has started already.', paused: 'The world is paused.', nobody: 'Nobody has chosen a clan yet.', full: 'There is no more room.', noWorld: 'This world is gone.', tooMany: 'Too many requests. Wait a moment.', notAllowed: 'Not allowed.', offline: 'No connection to the server.' },
   },
   ui: ui_en,
   guide: [
