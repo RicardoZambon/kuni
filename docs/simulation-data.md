@@ -2,7 +2,7 @@
 
 Made by `npm run sim -- --write`.
 
-840 games, 24 seeds per line, 78 s with 11 workers.
+840 games, 24 seeds per line, 118 s with 11 workers.
 
 | Seat 0 | Wins | Survives | Mean fiefs | Moons | Ends by conquest |
 |---|---|---|---|---|---|
@@ -38,7 +38,7 @@ Made by `npm run sim -- --write`.
 | way of the field | 38% | 79% | 4.9 | 49 | 79% |
 | way of the shadow | 38% | 92% | 5.3 | 49 | 79% |
 | way of the tide | 33% | 100% | 5.5 | 49 | 83% |
-| seeks an ally | 42% | 83% | 4.8 | 52 | 67% |
+| seeks an ally | 42% | 83% | 4.8 | 51 | 75% |
 | never attacks | 0% | 100% | 1.0 | 51 | 75% |
 | no posts, all in the keep | 29% | 83% | 4.7 | 50 | 79% |
 
@@ -51,7 +51,7 @@ Made by `npm run sim -- --write`.
 | Hayakaze | 7% |
 | Akaoni | 20% |
 
-Battles per game: 43.4, attacker wins 60%. Raids: 9.1, won 87%.
+Battles per game: 43.4, attacker wins 60%. Raids: 9.0, won 87%.
 
 **Fields, same cost on both sides** (attacker in rows, chance to win)
 
