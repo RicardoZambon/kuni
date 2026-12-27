@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { viewFor, type Order } from '../src/engine'
+import { emptyWings, unitsOf, viewFor, type Order } from '../src/engine'
 import { serve } from '../server/http'
 import { REST_MOONS, Service } from '../server/service'
 
@@ -29,8 +29,9 @@ const id = (): string => `order-${String(n++).padStart(6, '0')}`
 describe('worlds on the server', () => {
   it('gives each person their own clan and view', () => {
     const { world, a, b } = twoPeople()
-    expect(s.state(a).game).toEqual(viewFor(s.saved(world), 0))
-    expect(s.state(b).game).toEqual(viewFor(s.saved(world), 1))
+    const plain = (g: unknown): string => JSON.stringify(g).replace(/"id":\d+|"officers":\[[\d,]*\]/g, '')
+    expect(plain(s.state(a).game)).toBe(plain(viewFor(s.saved(world), 0)))
+    expect(plain(s.state(b).game)).toBe(plain(viewFor(s.saved(world), 1)))
     expect(s.state(b).game!.clans[1]!.name).toBe('Kawa')
   })
   it('keeps orders after a restart and runs each one once', () => {
@@ -39,7 +40,8 @@ describe('worlds on the server', () => {
     const saved = s.saved(world)
     s.close(); s = open()
     expect(s.saved(world)).toEqual(saved)
-    expect(s.order(a, first, { type: 'train', fief: 1, unit: 'spear', count: 10 })).toEqual({ ok: true })
+    expect(s.order(a, first, build)).toEqual({ ok: true })
+    expect(() => s.order(a, first, { type: 'train', fief: 1, unit: 'spear', count: 10 })).toThrow('badRequest')
     expect(s.saved(world)).toEqual(saved)
   })
   it('refuses an order for the land of another clan', () => {
@@ -99,6 +101,39 @@ describe('worlds on the server', () => {
     expect(s.state(a).world.eras).toHaveLength(1)
     expect([s.state(a).seat.clan, s.state(b).seat.clan]).toEqual([1, 0])
     expect(s.saved(world).moon).toBe(1)
+  })
+  it('does not tell through its numbers how busy the others are', () => {
+    const { world, a, b } = twoPeople()
+    s.order(a, id(), { type: 'scout', from: 1, to: 2 })
+    const [one] = s.state(a).game!.scouts
+    expect(one!.id).not.toBe(s.saved(world).scouts[0]!.id)
+    for (let i = 0; i < 9; i++) { now += MOON; s.tick() }
+    for (const seat of [a, b]) {
+      const { news, game } = s.state(seat)
+      expect(news.map((x) => x.id)).toEqual(news.map((_, i) => i + 1))
+      expect(game!.reports.every((r) => r.id > r.moon * 1000 && r.id < r.moon * 1000 + 20)).toBe(true)
+    }
+  })
+  it('understands the numbers that it gave to a player, and not those of others', () => {
+    const { world, a, b } = twoPeople(), g = s.state(a).game!, lord = g.clans[0]!.officers.find((o) => o.lord)!.id
+    const wings = emptyWings()
+    wings.fields = { units: unitsOf({ spear: 20 }), officers: [lord] }
+    const march: Order = { type: 'march', from: 1, to: 0, mission: 'raid', wings }
+    const foreign = structuredClone(march)
+    foreign.wings.fields.officers = [s.state(b).game!.clans[1]!.officers[0]!.id]
+    expect(s.order(a, id(), foreign)).toEqual({ ok: false, error: 'badCount' })
+    expect(s.order(a, id(), march)).toEqual({ ok: true })
+    const road = s.state(a).game!.marches[0]!.id
+    expect(s.order(b, id(), { type: 'recall', march: road }).ok).toBe(false)
+    expect(s.order(a, id(), { type: 'recall', march: road })).toEqual({ ok: true })
+    expect(s.saved(world).marches[0]!.mission).toBe('return')
+  })
+  it('takes new luck before each moon', () => {
+    const { world } = twoPeople(), seed = s.saved(world).seed
+    s.close(); s = open()
+    now += MOON; s.tick()
+    expect(s.saved(world).seed).not.toBe(seed)
+    expect(s.replay(world)).toEqual(s.saved(world))
   })
   it('refuses names with markup and names that exist', () => {
     const { a, b } = twoPeople()

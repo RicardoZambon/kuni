@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { concerns, endMoon, newGame, order, parseOrder, viewFor, type Difficulty, type Game, type LogEntry, type OrderError, type Setup, type Way } from '../src/engine'
+import { concerns, endMoon, newGame, order, parseOrder, viewFor, type Difficulty, type Game, type LogEntry, type Order, type OrderError, type Setup, type Way } from '../src/engine'
+import { Disguise, reportNumbers, withReport } from './disguise'
 import type { HostWorld, NetError, PlayerState, WorldRules } from './protocol'
 
 export const hash = (key: string): string => createHash('sha256').update(key).digest('hex')
@@ -26,11 +27,10 @@ const TABLES = `
   CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, seat INTEGER REFERENCES seats ON DELETE CASCADE, used INTEGER NOT NULL) STRICT;
   CREATE TABLE IF NOT EXISTS orders (
     id INTEGER PRIMARY KEY, world INTEGER NOT NULL REFERENCES worlds ON DELETE CASCADE, era INTEGER NOT NULL, moon INTEGER NOT NULL, clan INTEGER NOT NULL,
-    body TEXT NOT NULL, seat INTEGER, nonce TEXT, at INTEGER NOT NULL, UNIQUE (seat, nonce)
+    body TEXT NOT NULL, seed INTEGER, seat INTEGER, nonce TEXT, sent TEXT, at INTEGER NOT NULL, UNIQUE (seat, nonce)
   ) STRICT;
   CREATE INDEX IF NOT EXISTS orders_of ON orders (world, era, id);
-  CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, world INTEGER NOT NULL REFERENCES worlds ON DELETE CASCADE, clan INTEGER NOT NULL, entry TEXT NOT NULL) STRICT;
-  CREATE INDEX IF NOT EXISTS news_of ON news (world, clan, id);
+  CREATE TABLE IF NOT EXISTS news (world INTEGER NOT NULL REFERENCES worlds ON DELETE CASCADE, clan INTEGER NOT NULL, id INTEGER NOT NULL, entry TEXT NOT NULL, PRIMARY KEY (world, clan, id)) STRICT;
 `
 interface WorldRow { id: number; name: string; rules: string; era: number; state: string | null; next_at: number | null; left_ms: number | null; paused: number }
 interface SeatRow { id: number; world: number; key_hash: string; clan: number | null; clan_name: string | null; lord_name: string | null; way: Way | null; last_seen: number | null; seen_news: number }
@@ -55,6 +55,7 @@ const number = (v: unknown, min: number, max: number): number => {
 /** All worlds of one server. Every change runs in one transaction, one after the other. */
 export class Service {
   private db: DatabaseSync
+  private secret: string
   /** Called after a change of a world. */
   onChange: (world: number) => void = () => {}
 
@@ -62,6 +63,8 @@ export class Service {
     this.db = new DatabaseSync(file)
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;')
     this.db.exec(TABLES)
+    this.run(`INSERT OR IGNORE INTO meta VALUES ('secret', ?)`, newKey())
+    this.secret = this.row<{ value: string }>(`SELECT value FROM meta WHERE key = 'secret'`)!.value
   }
   close(): void { this.db.close() }
   private row<T>(sql: string, ...a: (string | number | null)[]): T | undefined { return this.db.prepare(sql).get(...a) as T | undefined }
@@ -126,6 +129,7 @@ export class Service {
   state(seatId: number): PlayerState {
     const s = this.seat(seatId), w = this.world(s.world), g = w.state && s.clan !== null ? JSON.parse(w.state) as Game : null
     const rules = JSON.parse(w.rules) as WorldRules
+    const view = g && viewFor(g, s.clan!), numbers = view && reportNumbers(view)
     return {
       world: {
         id: w.id, name: w.name, era: w.era, started: w.state !== null, paused: w.paused === 1, moonMs: rules.moonMs, awayMoons: rules.awayMoons,
@@ -135,10 +139,11 @@ export class Service {
         eras: this.rows<{ era: number; winner: string; reason: string; moon: number }>('SELECT era, winner, reason, moon FROM eras WHERE world = ? AND winner IS NOT NULL ORDER BY era DESC LIMIT 20', w.id).map((e) => ({ ...e })),
       },
       seat: { clan: g ? s.clan : null, clanName: s.clan_name, lordName: s.lord_name, way: s.way },
-      game: g && viewFor(g, s.clan!),
-      news: g ? this.rows<{ id: number; entry: string }>('SELECT id, entry FROM news WHERE world = ? AND clan = ? AND id > ? ORDER BY id', w.id, s.clan, s.seen_news).map((n) => ({ id: n.id, entry: JSON.parse(n.entry) as LogEntry })) : [],
+      game: view && this.disguise(s).hide(view, s.clan!),
+      news: g ? this.rows<{ id: number; entry: string }>('SELECT id, entry FROM news WHERE world = ? AND clan = ? AND id > ? ORDER BY id', w.id, s.clan, s.seen_news).map((n) => ({ id: n.id, entry: withReport(JSON.parse(n.entry) as LogEntry, numbers!) })) : [],
     }
   }
+  private disguise(s: SeatRow): Disguise { return new Disguise(this.secret, s.id) }
   /** The person chooses a name and a way. It counts for the next era. */
   setSeat(seatId: number, body: Record<string, unknown>): void {
     const s = this.seat(seatId), clanName = cleanName(body.clanName, 14), lordName = cleanName(body.lordName, 24)
@@ -158,12 +163,15 @@ export class Service {
       const s = this.seat(seatId), w = this.world(s.world)
       if (!w.state || s.clan === null) throw new Refused('notStarted')
       if (w.paused) throw new Refused('paused')
-      if (this.row('SELECT 1 FROM orders WHERE seat = ? AND nonce = ?', s.id, nonce)) return { ok: true } as const
+      const sent = JSON.stringify(o), known = this.row<{ sent: string }>('SELECT sent FROM orders WHERE seat = ? AND nonce = ?', s.id, nonce)
+      if (known && known.sent !== sent) throw new Refused('badRequest')
+      if (known) return { ok: true } as const
       const g = JSON.parse(w.state) as Game, news = this.listen(g)
       this.back(w, g, s)
-      const result = order(g, s.clan, o)
+      const real = this.disguise(s).reveal(o, g, g.clans[s.clan]!), seed = this.shake(g)
+      const result = order(g, s.clan, real)
       if (!result.ok) return result
-      this.run('INSERT INTO orders (world, era, moon, clan, body, seat, nonce, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', w.id, w.era, g.moon, s.clan, JSON.stringify(o), s.id, nonce, this.now())
+      this.run('INSERT INTO orders (world, era, moon, clan, body, seed, seat, nonce, sent, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', w.id, w.era, g.moon, s.clan, JSON.stringify(real), seed, s.id, nonce, sent, this.now())
       this.tell(w.id, g, news(), s.clan)
       this.run('UPDATE worlds SET state = ? WHERE id = ?', JSON.stringify(g), w.id)
       return result
@@ -198,6 +206,8 @@ export class Service {
     this.run('INSERT INTO orders (world, era, moon, clan, body, at) VALUES (?, ?, ?, ?, ?, ?)', w.id, w.era, g.moon, clan, JSON.stringify({ type: 'away', on: away }), this.now())
     return true
   }
+  /** New luck before every order and every moon. A player who works out an old seed from what they saw learns nothing about the next battle. */
+  private shake(g: Game): number { return (g.seed = randomInt(2 ** 32) | 0) }
   /** Finds the log entries that come after this point. */
   private listen(g: Game): () => LogEntry[] {
     const known = new Set(g.log)
@@ -207,7 +217,8 @@ export class Service {
     for (const c of g.clans) {
       if (!c.human || c.id === except) continue
       const mine = entries.filter((e) => concerns(e, c.id))
-      for (const e of mine) this.run('INSERT INTO news (world, clan, entry) VALUES (?, ?, ?)', world, c.id, JSON.stringify(e))
+      // Each clan has its own count. A shared count would tell how much happens to the others.
+      for (const e of mine) this.run('INSERT INTO news SELECT ?1, ?2, coalesce(max(id), 0) + 1, ?3 FROM news WHERE world = ?1 AND clan = ?2', world, c.id, JSON.stringify(e))
       if (mine.length) this.run('DELETE FROM news WHERE world = ? AND clan = ? AND id NOT IN (SELECT id FROM news WHERE world = ? AND clan = ? ORDER BY id DESC LIMIT ?)', world, c.id, world, c.id, NEWS_KEPT)
     }
   }
@@ -237,7 +248,8 @@ export class Service {
       for (const s of this.rows<SeatRow>('SELECT * FROM seats WHERE world = ? AND clan IS NOT NULL', id)) {
         this.setAway(w, g, s.clan!, at - (s.last_seen ?? 0) > rules.awayMoons * rules.moonMs)
       }
-      const news = this.listen(g)
+      const news = this.listen(g), seed = this.shake(g)
+      this.run('INSERT INTO orders (world, era, moon, clan, body, seed, at) VALUES (?, ?, ?, -1, ?, ?, ?)', id, w.era, g.moon, JSON.stringify({ type: 'moon' }), seed, this.now())
       endMoon(g)
       this.tell(id, g, news())
       const over = g.outcome as Game['outcome']
@@ -254,7 +266,7 @@ export class Service {
     const turn = w.era % people.length, order = [...people.slice(turn), ...people.slice(0, turn)]
     const [first, ...others] = order.map((p) => ({ clanName: p.clan_name!, lordName: p.lord_name!, way: p.way! }))
     const setup: Setup = { ...first!, others, seed: randomInt(2 ** 31), difficulty: rules.difficulty, tutorial: false }
-    this.run('UPDATE seats SET clan = NULL WHERE world = ?', w.id)
+    this.run('UPDATE seats SET clan = NULL, seen_news = 0 WHERE world = ?', w.id)
     this.run('DELETE FROM news WHERE world = ?', w.id)
     order.forEach((p, i) => this.run('UPDATE seats SET clan = ?, last_seen = CASE WHEN ? THEN ? ELSE last_seen END WHERE id = ?', i, w.era === 0 ? 1 : 0, at, p.id))
     this.run('INSERT INTO eras (world, era, setup) VALUES (?, ?, ?)', w.id, w.era + 1, JSON.stringify(setup))
@@ -332,14 +344,14 @@ export class Service {
   /** Plays an era again from its orders. It must give the saved state. */
   replay(world: number): Game {
     const w = this.world(world), setup = JSON.parse(this.row<{ setup: string }>('SELECT setup FROM eras WHERE world = ? AND era = ?', world, w.era)!.setup) as Setup
-    const g = newGame(setup), end = (JSON.parse(w.state!) as Game).moon
-    for (const o of this.rows<{ moon: number; clan: number; body: string }>('SELECT moon, clan, body FROM orders WHERE world = ? AND era = ? ORDER BY id', world, w.era)) {
-      while (g.moon < o.moon) endMoon(g)
+    const g = newGame(setup)
+    for (const o of this.rows<{ clan: number; body: string; seed: number | null }>('SELECT clan, body, seed FROM orders WHERE world = ? AND era = ? ORDER BY id', world, w.era)) {
       const body = JSON.parse(o.body) as { type: string; on?: boolean }
-      if (body.type === 'away') g.clans[o.clan]!.away = body.on === true
-      else order(g, o.clan, parseOrder(body)!)
+      if (o.seed !== null) g.seed = o.seed
+      if (body.type === 'moon') endMoon(g)
+      else if (body.type === 'away') g.clans[o.clan]!.away = body.on === true
+      else order(g, o.clan, body as Order)
     }
-    while (g.moon < end) endMoon(g)
     return g
   }
   saved(world: number): Game { return JSON.parse(this.world(world).state!) as Game }

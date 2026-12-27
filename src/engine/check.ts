@@ -18,7 +18,7 @@ function groups<P extends string>(v: unknown, names: readonly P[]): Groups<P> {
   return Object.fromEntries(names.map((name) => {
     const g = object(from[name]), units = object(g.units)
     if (!Array.isArray(g.officers) || g.officers.length > 60) throw new Bad()
-    const group: Group = { units: Object.fromEntries(UNITS.map((u) => [u, int(units[u], 1e6)])) as Units, officers: g.officers.map((id) => int(id, 1e9)) }
+    const group: Group = { units: Object.fromEntries(UNITS.map((u) => [u, int(units[u], 1e6)])) as Units, officers: g.officers.map((id) => int(id, Number.MAX_SAFE_INTEGER)) }
     return [name, group]
   })) as Groups<P>
 }
@@ -33,7 +33,7 @@ export function parseOrder(raw: unknown): Order | null {
       case 'post': return { type: 'post', fief: fief(o.fief), posts: groups(o.posts, POSTS) }
       case 'dismiss': return { type: 'dismiss', fief: fief(o.fief), unit: oneOf(o.unit, UNITS), count: int(o.count, 1e6) }
       case 'march': return { type: 'march', from: fief(o.from), to: fief(o.to), mission: oneOf(o.mission, ['conquer', 'raid', 'move']), wings: groups(o.wings, WINGS) }
-      case 'recall': return { type: 'recall', march: int(o.march, 1e9) }
+      case 'recall': return { type: 'recall', march: int(o.march, Number.MAX_SAFE_INTEGER) }
       case 'scout': return { type: 'scout', from: fief(o.from), to: fief(o.to) }
       case 'truce': return { type: 'truce', clan: clan(o.clan) }
       case 'oath': return { type: 'oath', clan: clan(o.clan) }

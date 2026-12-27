@@ -89,6 +89,14 @@ describe('pacts between people', () => {
     expect([g.clans[0]!.ally, g.clans[1]!.ally]).toEqual([1, 0])
     expect(order(g, 0, { type: 'call', to: 1 })).toEqual({ ok: false, error: 'friendCall' })
   })
+  it('checks an oath again when two offers cross', () => {
+    const g = world(0)
+    g.clans[0]!.truces[1] = g.clans[1]!.truces[0] = 20
+    order(g, 0, { type: 'oath', clan: 1 })
+    g.clans[0]!.ally = 3; g.clans[3]!.ally = 0
+    expect(order(g, 1, { type: 'oath', clan: 0 }).ok).toBe(false)
+    expect([g.clans[0]!.ally, g.clans[1]!.ally ?? null]).toEqual([3, null])
+  })
   it('lets an offer end', () => {
     const g = world(0)
     order(g, 0, { type: 'truce', clan: 1 })

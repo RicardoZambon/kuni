@@ -82,7 +82,8 @@ export function serve(service: Service, page: string, behindProxy = false): Serv
   const drop = (seat: number): void => { for (const s of streams) if (s.seat === seat) s.res.end() }
 
   async function api(req: IncomingMessage, res: ServerResponse, path: string): Promise<void> {
-    const address = req.socket.remoteAddress ?? ''
+    // The last address in this header comes from our own proxy.
+    const address = (behindProxy ? String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1)!.trim() : '') || (req.socket.remoteAddress ?? '')
     if (!byAddress.take(address)) throw new Refused('tooMany')
     const held = (name: string): string | undefined => new RegExp(`(?:^|;\\s*)${name}=([\\w-]{20,100})(?:;|$)`).exec(req.headers.cookie ?? '')?.[1]
     const cookie = (role: keyof typeof COOKIE, value: string, age: number): Record<string, string> => ({

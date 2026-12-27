@@ -10,7 +10,7 @@ A small server that a group of friends hosts at home. The world runs in real tim
 
 **One page.** The server sends the same file as the game alone. It adds a mark, and the page then asks the server for a world. Without the mark, the page plays alone.
 
-**One view for each clan.** The server never sends the world. It builds a new view from an empty form and fills in what the clan may see. A new field stays hidden until somebody adds it. The random seed never leaves the server.
+**One view for each clan.** The server never sends the world. It builds a new view from an empty form and fills in what the clan may see. A new field stays hidden until somebody adds it. The random seed never leaves the server, and the server takes new luck before every order and every moon. The numbers of marches, officers, battles and news are also different for each seat, because a shared count would show how busy the others are.
 
 | A player sees | A player does not see |
 |---|---|
@@ -21,7 +21,7 @@ A small server that a group of friends hosts at home. The world runs in real tim
 | Own battles, and who conquered which fief | Raids and failed attacks of others |
 | | That a steward plays for an absent person |
 
-**Orders.** Every order passes a strict check of its form. Then the engine decides, as in the game alone. Each order has a number made by the page. The same number never runs twice, so a retry is safe.
+**Orders.** Every order passes a strict check of its form. Then the engine decides, as in the game alone. Each order has a number made by the page. The same number never runs twice, so a retry is safe. The same number with another order is refused.
 
 **Storage.** Node has its own SQLite, so the server needs no package. The world, the order and the news are saved in one transaction. The list of orders gives the same world again. A test checks this.
 
@@ -38,6 +38,10 @@ A small server that a group of friends hosts at home. The world runs in real tim
 **Entering.** Each seat has one link with a long random key. The server stores only its hash. The key leaves the address bar at once and becomes a cookie that scripts cannot read. When the host replaces a link, the old link and its browsers stop working.
 
 **The host.** The host page shows names, moons and the day of the last visit. It never shows what a clan owns. A host who also plays has one cookie for each role.
+
+## Tests against cheating
+
+An agent with one player link and the source tried to read secrets, to order for others, to repeat and race orders, to use old links and to flood the server. It found two leaks through shared counts and one misleading answer. All three are fixed and have tests. Orders for others, double spending, old links, script in names, requests from other sites and floods were all stopped.
 
 ## Limits
 
