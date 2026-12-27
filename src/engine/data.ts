@@ -27,7 +27,7 @@ export const UNIT: Record<Unit, UnitData> = {
 /** Attack multiplier of the first troop against the second. */
 export const MATCHUP: Record<Unit, Record<Unit, number>> = {
   spear: { spear: 1, archer: 0.95, cavalry: 1.75, samurai: 0.8, sapper: 1.1 },
-  archer: { spear: 1.35, archer: 1, cavalry: 0.6, samurai: 1.6, sapper: 1 },
+  archer: { spear: 1.35, archer: 1, cavalry: 0.6, samurai: 1.7, sapper: 1 },
   cavalry: { spear: 0.7, archer: 1.7, cavalry: 1, samurai: 1, sapper: 1.6 },
   samurai: { spear: 1.3, archer: 1.15, cavalry: 1, samurai: 1, sapper: 1.3 },
   sapper: { spear: 0.9, archer: 1, cavalry: 0.7, samurai: 0.7, sapper: 1 },
