@@ -48,8 +48,8 @@ An agent with one player link and the source tried to read secrets, to order for
 - There is no HTTPS inside. In a home network this is fine. From outside, use a VPN such as Tailscale or a proxy with HTTPS.
 - Whoever holds a link holds the seat. Send it in private.
 - The host owns the machine, and could read the database file.
-- The Umbrel files are a template. Nobody has installed them yet.
-- The image was built and run on amd64. The arm64 image has not been tested.
+- The entry for Umbrel is ready, but nobody has installed it yet.
+- The release workflow starts the image on amd64 and arm64, uses a world and restarts it. No long game has run on arm64.
 
 ## Open choices
 

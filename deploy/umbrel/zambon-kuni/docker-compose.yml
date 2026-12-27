@@ -3,7 +3,7 @@ version: "3.7"
 services:
   server:
     # Pinned by version and digest: see deploy/umbrel/README.md in the Kuni repository.
-    image: ghcr.io/ricardozambon/kuni:0.3.0@sha256:DIGEST
+    image: ghcr.io/ricardozambon/kuni:0.3.0@sha256:df64be707ebb6a0dbce297e85d85393447a9b404220786bb5cdfd327669ad390
     # No app_proxy: friends have no account on this Umbrel. Kuni has its own sign-in, and each invite link is a key.
     ports:
       - "8642:8080"
