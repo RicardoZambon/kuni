@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyWings, noUnits, resolveBattle, unitsOf, type BattleInput, type Post, type Unit, type Units, type Wing } from '../src/engine'
+import { emptyWings, mixPower, noUnits, resolveBattle, unitsOf, type BattleInput, type Post, type Unit, type Units, type Wing } from '../src/engine'
 
 type Side<P extends string> = Partial<Record<P, Partial<Units>>>
 const host = (u?: Partial<Units>) => ({ units: unitsOf(u ?? {}), leader: 1, nerve: 0, trait: null })
@@ -69,4 +69,13 @@ describe('reports', () => {
     expect(emptyWings().gate.units).toEqual(noUnits())
   })
   it('takes an empty fief', () => expect(chance(input({ gate: { spear: 60, sapper: 20 } }, {}))).toBe(1))
+})
+
+describe('mixed armies', () => {
+  it('gives one kind of troop nothing and four kinds the most', () => {
+    expect(mixPower(unitsOf({ spear: 200 }))).toBe(1)
+    expect(mixPower(unitsOf({ spear: 100, archer: 100 }))).toBeCloseTo(1.13)
+    expect(mixPower(unitsOf({ spear: 50, archer: 50, cavalry: 50, samurai: 50 }))).toBeGreaterThan(mixPower(unitsOf({ spear: 100, archer: 100 })))
+    expect(mixPower(unitsOf({ spear: 100, sapper: 100 }))).toBe(1)
+  })
 })

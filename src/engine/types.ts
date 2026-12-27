@@ -118,10 +118,16 @@ export interface Clan {
   /** Moon of the last call to the ally. */
   called?: number
   caravans?: Caravan[]
+  /** Offers from other people that wait for an answer. */
+  offers?: Offer[]
+  /** The person has not come back for a while. A steward keeps the house, but starts no war. */
+  away?: boolean
   event: PendingEvent | null
   alive: boolean
   hungry: boolean
 }
+
+export interface Offer { from: number; pact: 'truce' | 'oath'; until: number }
 
 /** Goods on the road. They cannot be spent or stolen until they arrive. */
 export interface Caravan { goods: keyof Stores; amount: number; left: number }
@@ -131,7 +137,7 @@ export type EventKey =
   | 'ronin' | 'monks' | 'taxes' | 'smith' | 'bandits' | 'festival' | 'horses' | 'deserters' | 'carpenters' | 'spy'
 
 export type FactorKey =
-  | 'numbers' | 'matchup' | 'cover' | 'towers' | 'traps' | 'flank' | 'drill' | 'leader' | 'season' | 'post' | 'hunger' | 'crowd' | 'stand'
+  | 'numbers' | 'matchup' | 'cover' | 'towers' | 'traps' | 'flank' | 'drill' | 'leader' | 'season' | 'post' | 'hunger' | 'crowd' | 'stand' | 'mixed'
 
 /** `edge` above 0 helped the attacker. It is the logarithm of the advantage. */
 export interface Factor { key: FactorKey; edge: number }
@@ -179,6 +185,8 @@ export type LogEntry =
   | { moon: number; kind: 'wounded'; clan: number; name: string }
   | { moon: number; kind: 'truce'; clan: number; other: number; accepted: boolean }
   | { moon: number; kind: 'oath'; clan: number; other: number; accepted: boolean }
+  | { moon: number; kind: 'offer'; clan: number; other: number; pact: 'truce' | 'oath' }
+  | { moon: number; kind: 'gift'; clan: number; other: number; fief: number; count: number }
   | { moon: number; kind: 'oathOver'; clan: number; other: number }
   | { moon: number; kind: 'allyMarch'; clan: number; other: number; fief: number; count: number; left: number }
   | { moon: number; kind: 'caravan'; clan: number; goods: keyof Stores; amount: number }
@@ -200,6 +208,8 @@ export interface Game {
   log: LogEntry[]
   nextId: number
   outcome: Outcome | null
+  /** Only in the view of one clan: what its ally would send to each fief. */
+  help?: Record<number, { from: number; units: Units; moons: number; leader: number | null } | null>
 }
 
 export type Difficulty = 'calm' | 'even' | 'harsh'
@@ -215,6 +225,7 @@ export type Order =
   | { type: 'truce'; clan: number }
   | { type: 'oath'; clan: number }
   | { type: 'call'; to: number }
+  | { type: 'answer'; clan: number; pact: 'truce' | 'oath'; accept: boolean }
   | { type: 'caravan'; give: keyof Stores; get: keyof Stores }
   | { type: 'attribute'; attribute: Attribute }
   | { type: 'talent'; talent: Talent }
@@ -225,6 +236,6 @@ export type Order =
 export type OrderError =
   | 'over' | 'notYours' | 'busy' | 'maxLevel' | 'keepFirst' | 'stores' | 'people' | 'needsDojo' | 'needsStables'
   | 'queueFull' | 'badCount' | 'noLeader' | 'noRoad' | 'tooMany' | 'truce' | 'noPoint' | 'noTalent' | 'noEvent'
-  | 'tooManyOfficers' | 'unrest' | 'ownFief' | 'already' | 'refused' | 'peace' | 'needsTruce' | 'noAlly' | 'noHelp' | 'tooSoon' | 'caravanFull'
+  | 'tooManyOfficers' | 'unrest' | 'ownFief' | 'already' | 'refused' | 'peace' | 'needsTruce' | 'noAlly' | 'noHelp' | 'tooSoon' | 'caravanFull' | 'noOffer' | 'friendCall'
 
 export type Result = { ok: true } | { ok: false; error: OrderError }

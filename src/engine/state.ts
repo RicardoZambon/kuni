@@ -1,5 +1,5 @@
 import {
-  BUILDING, CAPITAL, GROWTH, MAX_LEVEL, OFFICER_NAMES, PLACES, PLAYER_HOME, RIVALS, SEASON, SEASONS, TERRAIN, TRAITS,
+  BUILDING, CAPITAL, GROWTH, MAX_LEVEL, OFFICER_NAMES, PLACES, PLAYER_HOME, PLAYER_WORKS, RIVALS, SEASON, SEASONS, TERRAIN, TRAITS,
   UNIT, WAYS, emptyBuildings, neighbours, roadLength,
 } from './data'
 import { int, next, pick, type Rng } from './rng'
@@ -80,9 +80,11 @@ export function income(g: Game, fief: Fief, season: Season = seasonOf(g.moon)): 
   let rice = (14 + 16 * fief.buildings.paddies) * land.rice * SEASON[season].rice * k
   if (clan.way === 'field') rice *= 1.1
   if (hasTalent(clan, 'riceReform')) rice *= 1.15
+  // The woods give game and chestnuts in every season.
+  rice += 9 * fief.buildings.lumber * k
   return {
     rice: Math.round(rice),
-    wood: Math.round((14 + 14 * fief.buildings.lumber) * land.wood * k),
+    wood: Math.round((1 + 21 * fief.buildings.lumber) * land.wood * k),
     iron: Math.round((2 + 4.5 * fief.buildings.mine) * land.iron * k),
   }
 }
@@ -160,6 +162,8 @@ export interface Setup {
   /** False only in the simulator, where a computer plays this seat. */
   human?: boolean
   character?: Character
+  /** People who take the other seats, in order from seat 1. Computers play the rest. */
+  others?: { clanName: string; lordName: string; way: Way }[]
 }
 
 const RIVAL_WAY: Record<Character, Way> = { fierce: 'blade', patient: 'stone', raider: 'blade', rich: 'tide', sly: 'shadow', balanced: 'stone' }
@@ -170,8 +174,12 @@ export function newGame(setup: Setup): Game {
     clans: [], fiefs: [], marches: [], scouts: [], reports: [], log: [], nextId: 1, outcome: null,
   }
   g.fiefs = PLACES.map((_, id) => neutralFief(g, id))
-  addClan(g, setup.clanName, setup.lordName, setup.character ?? 'balanced', setup.way, PLAYER_HOME, setup.human ?? true)
-  for (const r of RIVALS) addClan(g, r.name, r.lord, r.character, RIVAL_WAY[r.character], r.home, false, r.extra)
+  addClan(g, setup.clanName, setup.lordName, setup.character ?? 'balanced', setup.way, PLAYER_HOME, setup.human ?? true, PLAYER_WORKS)
+  RIVALS.forEach((r, i) => {
+    const person = setup.others?.[i]
+    if (person) addClan(g, person.clanName, person.lordName, 'balanced', person.way, r.home, true, PLAYER_WORKS)
+    else addClan(g, r.name, r.lord, r.character, RIVAL_WAY[r.character], r.home, false, r.extra)
+  })
   return g
 }
 

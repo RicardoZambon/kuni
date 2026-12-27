@@ -27,7 +27,7 @@ export function gainXp(g: Game, clan: Clan, n: number): void {
 /** Computer clans give their orders, then one moon passes. */
 export function endMoon(g: Game): void {
   if (g.outcome) return
-  for (const c of g.clans) if (c.alive && !c.human) playClan(g, c.id)
+  for (const c of g.clans) if (c.alive && (!c.human || c.away)) playClan(g, c.id, c.human)
   advance(g)
 }
 
@@ -88,7 +88,7 @@ function work(g: Game, f: Fief): void {
     log(g, { moon: g.moon, kind: 'trained', clan: clan.id, fief: f.id, unit: t.unit, count: t.count })
   }
   f.training = f.training.filter((x) => x.left > 0)
-  if (f.steward && clan.human) steward(g, clan.id, f)
+  if (f.steward && clan.human && !clan.away) steward(g, clan.id, f)
 }
 
 function season(g: Game, f: Fief): void {
@@ -149,6 +149,12 @@ function join(g: Game, f: Fief, m: March): void {
 function arrive(g: Game, m: March): void {
   const f = g.fiefs[m.to]!
   const clan = m.clan === BANDITS ? null : g.clans[m.clan]!
+  if (clan && m.mission === 'move' && f.owner !== null && f.owner === clan.ally) {
+    remove(g, m)
+    join(g, f, m)
+    log(g, { moon: g.moon, kind: 'gift', clan: f.owner, other: clan.id, fief: f.id, count: count(sumWings(m.wings)) })
+    return
+  }
   if (clan && (m.mission === 'move' || m.mission === 'return')) {
     const home = f.owner === m.clan ? f : fiefsOf(g, m.clan)[0]
     remove(g, m)
@@ -304,6 +310,7 @@ function caravans(g: Game): void {
 
 /** An oath ends when one side falls or comes close to winning. A short truce follows. */
 function oaths(g: Game): void {
+  for (const c of g.clans) if (c.offers?.length) c.offers = c.offers.filter((o) => o.until > g.moon && g.clans[o.from]!.alive)
   for (const c of g.clans) {
     if (c.ally == null) continue
     const other = g.clans[c.ally]!

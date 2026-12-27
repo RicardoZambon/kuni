@@ -71,7 +71,7 @@ function pickFile(e: Event): void { const f = (e.target as HTMLInputElement).fil
     <div class="cartouche" lang="ja" aria-hidden="true">{{ onLand ? PLACES[fief.id]!.kanji : '秋津島' }}<small>{{ { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }[season] }}</small></div>
 
     <aside ref="panel" class="panel paper">
-      <section v-if="tip" class="guide" :class="{ danger: tip.danger !== undefined }"><h3>{{ tip.title }}</h3><p>{{ tip.text }}</p><button v-if="tip.danger !== undefined" @click="ui.fief = tip.danger; ui.view = 'defence'">{{ t.ui.defence }}</button><button class="plain" @click="ui.guide = -1">{{ ui.guide === t.guide.length - 1 ? t.ui.nextTip : t.ui.skipGuide }}</button></section>
+      <section v-if="tip" class="guide" :class="{ danger: tip.danger !== undefined }"><h3>{{ tip.title }}</h3><p>{{ tip.text }}</p><button v-if="tip.danger !== undefined" @click="ui.fief = tip.danger; ui.view = 'defence'">{{ t.ui.defence }}</button><button v-if="ui.guide >= 0" class="plain" @click="ui.guide = -1">{{ ui.guide === t.guide.length - 1 ? t.ui.nextTip : t.ui.skipGuide }}</button></section>
       <section v-if="me.hungry" class="alarm">{{ t.ui.hungry }}</section>
       <section v-if="ui.newsOpen" class="news"><header class="row"><h3>{{ t.ui.news }}</h3><button class="plain" :aria-label="t.ui.close" @click="ui.newsOpen = false">✕</button></header>
         <ul><li v-for="(e, i) in ui.news" :key="i" :class="{ bad: newsText(e).bad, good: newsText(e).good }">{{ newsText(e).text }} <button v-if="newsText(e).report" class="link" @click="openBattle(newsText(e).report!)">{{ t.ui.seeReport }}</button></li></ul></section>

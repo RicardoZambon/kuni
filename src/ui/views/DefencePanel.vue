@@ -23,7 +23,7 @@ function assign(id: number, to: Post): void {
   posts[to].officers.push(id)
   give({ type: 'post', fief: fief.value.id, posts })
 }
-const arrange = (): void => { give({ type: 'post', fief: fief.value.id, posts: suggestPosts(have.value, postOfficers(fief.value.posts), me.value) }) }
+const arrange = (): void => { void give({ type: 'post', fief: fief.value.id, posts: suggestPosts(have.value, postOfficers(fief.value.posts), me.value) }) }
 </script>
 <template>
   <section>

@@ -128,6 +128,7 @@ describe('posts and marches', () => {
   })
   it('keeps the opening peace between clans', () => {
     const g = start(), wings = emptyWings()
+    g.fiefs[4]!.owner = 1
     wings.gate = { units: unitsOf({ spear: 20 }), officers: [lordOf(g.clans[0]!).id] }
     const go = () => order(g, 0, { type: 'march', from: 1, to: 4, mission: 'conquer', wings })
     expect(go()).toEqual({ ok: false, error: 'peace' })
@@ -143,6 +144,7 @@ describe('posts and marches', () => {
   })
   it('keeps truces and stops marches between friends', () => {
     const g = start(), wings = emptyWings()
+    g.fiefs[4]!.owner = 1
     g.clans[0]!.truces[1] = g.clans[1]!.truces[0] = 9
     wings.gate = { units: unitsOf({ spear: 20 }), officers: [lordOf(g.clans[0]!).id] }
     expect(order(g, 0, { type: 'march', from: 1, to: 4, mission: 'conquer', wings })).toEqual({ ok: false, error: 'truce' })

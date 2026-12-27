@@ -39,6 +39,8 @@ export interface BattleResult {
   trapsUsed: boolean
 }
 
+const WINGS_OF: Wing[] = ['gate', 'wall', 'fields']
+const POSTS_OF: Post[] = ['gate', 'wall', 'fields', 'keep']
 const EMPTY_FRONT = 1.3
 /** Men who can fight side by side at a front. More men help less. */
 export const WIDTH = { gate: 110, wall: 170 }
@@ -74,6 +76,17 @@ const COVER = {
   keep: (l: number) => 0.06 + 0.05 * l,
 }
 const STRENGTH = { gate: (l: number) => 45 + 50 * l, wall: (l: number) => 65 + 65 * l }
+
+/**
+ * Troops of several kinds cover each other. One kind alone gives 1. Four equal kinds give the most.
+ * Sappers do not count, because they do not hold a line.
+ */
+export function mixPower(u: Units): number {
+  const kinds = [u.spear, u.archer, u.cavalry, u.samurai], all = kinds.reduce((a, b) => a + b, 0)
+  if (all <= 0) return 1
+  return 1 + MIX * (1 / kinds.reduce((sum, n) => sum + (n / all) ** 2, 0) - 1)
+}
+const MIX = 0.13
 
 interface Side {
   units: Units
@@ -133,7 +146,7 @@ function fight(rng: Rng, att: Side, def: Side, front: Front): FrontReport & { at
     const weather = lossRate(a, d, (t) => seasonPower(front.season, t)) / lossRate(d, a, (t) => seasonPower(front.season, t))
     note('season', Math.log(weather / base))
   }
-  for (const key of ['flank', 'drill', 'leader', 'hunger', 'crowd', 'stand'] as const) note(key, Math.log((att.mult[key] ?? 1) / (def.mult[key] ?? 1)))
+  for (const key of ['flank', 'drill', 'leader', 'hunger', 'crowd', 'stand', 'mixed'] as const) note(key, Math.log((att.mult[key] ?? 1) / (def.mult[key] ?? 1)))
 
   if (front.traps > 0) {
     a = mapUnits((t) => a[t] * (1 - front.traps))
@@ -191,11 +204,15 @@ export function resolveBattle(input: BattleInput, rng: Rng): BattleResult {
     gate: defence.gate.units, wall: defence.wall.units, fields: defence.fields.units, keep: defence.keep.units,
   }
   const attMult = (h: Host, flank = 1): Side['mult'] => ({
-    drill: drillPower(input.attackDrill), leader: h.leader, hunger: input.attackHungry ? 0.8 : 1, flank,
+    drill: drillPower(input.attackDrill), leader: h.leader, hunger: input.attackHungry ? 0.8 : 1, flank, mixed: mixA,
   })
   const defMult = (h: Host, flank = 1): Side['mult'] => ({
-    drill: drillPower(input.defenceDrill), leader: h.leader, hunger: input.defenceHungry ? 0.8 : 1, flank,
+    drill: drillPower(input.defenceDrill), leader: h.leader, hunger: input.defenceHungry ? 0.8 : 1, flank, mixed: mixD,
   })
+  // A raid is one quick blow, so only a real siege rewards a mixed army.
+  const siege = input.mission === 'conquer'
+  const mixA = siege ? mixPower(WINGS_OF.reduce((sum, w) => addUnits(sum, attack[w].units), noUnits())) : 1
+  const mixD = siege ? mixPower(POSTS_OF.reduce((sum, p) => addUnits(sum, defence[p].units), noUnits())) : 1
   const attBreak = (h: Host): number => 0.52 - h.nerve
   const defBreak = (h: Host): number => 0.36 - h.nerve + (input.dread ? 0.08 : 0)
   const trapPower = works.traps * input.trapCraft

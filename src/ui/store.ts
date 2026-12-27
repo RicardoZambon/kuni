@@ -1,12 +1,13 @@
 import { computed, reactive, watch } from 'vue'
 import {
-  canSeeMarch, count, endMoon, fiefsOf, newGame, order, PLACES, sumPosts, type BattleReport, type Clan, type Fief, type Game, type LogEntry, type Order, type Setup,
+  canSeeMarch, concerns, count, endMoon, fiefsOf, newGame, order, PLACES, sumPosts, type BattleReport, type Clan, type Fief, type Game, type LogEntry, type Order, type Setup,
 } from '../engine'
+import type { Result } from '../engine'
 import { en, pt, type Texts } from './texts'
 
 export type View = 'map' | 'fief' | 'defence' | 'clan' | 'reports'
-/** The person at this screen always holds seat 0. Stage 2 will set another seat. */
-export const ME = 0
+/** The seat of the person at this screen. It is 0 in a game alone. A server may give another one. */
+export let ME = 0
 const SAVE = 'kuni.save', LANG = 'kuni.lang'
 
 interface SaveFile { app: 'kuni'; game: Game; guide: number; read: number }
@@ -38,6 +39,10 @@ export const clanName = (id: number | null): string => (id === null ? t.value.ui
 export const men = (f: Fief): number => count(sumPosts(f.posts))
 export const myReports = computed<BattleReport[]>(() => ui.game!.reports.filter((r) => r.attacker === ME || r.defender === ME).reverse())
 
+/** Sends an order to a server. Null in a game alone. */
+let remote: ((o: Order) => Promise<Result>) | null = null
+export function connect(seat: number, send: typeof remote): void { ME = seat; remote = send }
+
 watch(() => ui.lang, (lang) => { memory.set(LANG, lang); if (typeof document !== 'undefined') document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, { immediate: true })
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -48,7 +53,8 @@ export function say(text: string): void {
 }
 
 const pack = (): string => JSON.stringify({ app: 'kuni', game: ui.game!, guide: ui.guide, read: ui.read } satisfies SaveFile)
-export const save = (): boolean => memory.set(SAVE, pack())
+/** The server keeps its own worlds, so only a game alone is saved here. */
+export const save = (): boolean => remote !== null || memory.set(SAVE, pack())
 function unpack(text: string | null): SaveFile | null {
   try {
     const file = JSON.parse(text ?? '') as SaveFile
@@ -60,10 +66,11 @@ function open(file: SaveFile): void {
   Object.assign(ui, { game: file.game, guide: file.guide, read: file.read, view: 'map', target: null, planning: null, battle: null, news: [], newsOpen: false, menu: false, ending: file.game.outcome !== null })
   ui.fief = fiefsOf(file.game, ME)[0]?.id ?? 1
 }
-export function load(): void { const file = unpack(memory.get(SAVE)); if (file) open(file) }
+export function load(): void { connect(0, null); const file = unpack(memory.get(SAVE)); if (file) open(file) }
 export async function importFile(file: File): Promise<void> {
   const data = unpack(await file.text())
   if (!data) { say(t.value.ui.badFile); return }
+  connect(0, null)
   open(data)
   save()
 }
@@ -76,24 +83,20 @@ export function exportFile(): void {
 }
 
 export function begin(setup: Setup): void {
+  connect(0, null)
   open({ app: 'kuni', game: newGame(setup), guide: setup.tutorial ? 0 : -1, read: 0 })
   save()
 }
 
 /** Gives an order for this seat. Says why when the engine refuses. */
-export function give(o: Order): boolean {
-  const r = order(ui.game!, ME, o)
+export async function give(o: Order): Promise<boolean> {
+  const r = remote ? await remote(o) : order(ui.game!, ME, o)
   if (!r.ok) { say(t.value.errors[r.error]); return false }
   follow()
   save()
   return true
 }
 
-const mine = (e: LogEntry): boolean => {
-  if (e.kind === 'battle') return e.clan === ME || e.other === ME || (e.mission === 'conquer' && e.won)
-  if (e.kind === 'fallen') return true
-  return e.clan === ME
-}
 /** A fief on the screen can fall. Then the screen moves to another fief, or to the map. */
 export function keepPlace(): void {
   if (ui.game!.fiefs[ui.fief]!.owner === ME) return
@@ -102,11 +105,11 @@ export function keepPlace(): void {
 }
 export function passMoon(): void {
   const g = ui.game!
-  if (g.outcome) return
+  if (g.outcome || remote) return
   const known = new Set(g.reports.map((r) => r.id)), before = g.log.at(-1)
   endMoon(g)
   const from = before ? g.log.lastIndexOf(before) + 1 : 0
-  ui.news = g.log.slice(from).filter(mine)
+  ui.news = g.log.slice(from).filter((e) => concerns(e, ME))
   ui.planning = null
   keepPlace()
   const fresh = g.reports.filter((r) => !known.has(r.id) && (r.attacker === ME || r.defender === ME))
@@ -144,7 +147,6 @@ export const danger = computed(() => {
 })
 /** What the counsellor says now. Danger comes before the lessons, except in the lesson about the bandits. */
 export const tip = computed<{ title: string; text: string; danger?: number } | null>(() => {
-  if (ui.guide < 0) return null
   const d = danger.value
   if (d && (ui.guide < 4 || ui.guide > 5 || d.clan !== null)) return { ...t.value.ui.danger(clanName(d.clan), place(d.fief), d.left), danger: d.fief }
   return t.value.guide[ui.guide] ?? null
@@ -169,6 +171,8 @@ export function newsText(e: LogEntry): { text: string; bad?: boolean; good?: boo
     case 'oathOver': return { text: l.oathOver(clanName(e.other)), bad: true }
     case 'allyMarch': return { text: l.allyMarch(clanName(e.other), e.count, place(e.fief), e.left), good: true }
     case 'caravan': return { text: l.caravan(e.amount, t.value.ui[e.goods].toLowerCase()) }
+    case 'offer': return { text: e.pact === 'truce' ? l.offerTruce(clanName(e.other)) : l.offerOath(clanName(e.other)), good: true }
+    case 'gift': return { text: l.gift(clanName(e.other), e.count, place(e.fief)), good: true }
     case 'fallen': return { text: l.fallen(clanName(e.clan)) }
     case 'battle': {
       const f = place(e.fief)

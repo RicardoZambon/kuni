@@ -65,7 +65,7 @@ export function drawMap(g: Game, me: number, selected: number | null, free: stri
     const known = mine || !!intel
     const level = mine ? f.buildings.keep : intel?.buildings?.keep ?? (f.id === 6 ? 3 : 2)
     const width = name.length * 11.5 + 18
-    const label = `<g transform="translate(${x} ${y + 21})"><rect x="${-width / 2}" y="-12" width="${width}" height="24" rx="2" fill="${mine ? INK.ai : INK.kami}" stroke="${INK.sumi}" stroke-width="1.200"/><text y="5.500" text-anchor="middle" font-size="18" fill="${mine ? '#fff' : INK.sumi}">${name}</text></g>`
+    const label = `<g transform="translate(${x} ${y + 21})"><rect x="${-width / 2}" y="-12" width="${width}" height="24" rx="2" fill="${mine ? inkOf(me) : INK.kami}" stroke="${INK.sumi}" stroke-width="1.200"/><text y="5.500" text-anchor="middle" font-size="18" fill="${mine ? '#fff' : INK.sumi}">${name}</text></g>`
     const ring = f.id === selected ? `<ellipse cx="${x}" cy="${y + 2}" rx="54" ry="25" fill="none" stroke="${INK.beni}" stroke-width="4"/>` : ''
     return `<g data-fief="${f.id}" class="spot" tabindex="0" role="button" aria-label="${name}, ${f.owner === null ? free : g.clans[f.owner]!.name.replace(/[<>&"]/g, '')}">` +
       `<ellipse cx="${x}" cy="${y}" rx="56" ry="44" fill="transparent"/>${ring}${castle(x, y + 4, level, season, p)}${banner(x + 25, y + 5, 0.9, f.owner)}` +
@@ -79,7 +79,7 @@ export function drawMap(g: Game, me: number, selected: number | null, free: stri
     const x = A.x + (B.x - A.x) * t + sideX, y = A.y + (B.y - A.y) * t + sideY, mine = m.clan === me, friend = clan.ally === m.clan
     const n = count(sumWings(m.wings)), text = mine || friend ? (n ? `${n}` : '') : '!'
     const angle = (Math.atan2(B.y - A.y, B.x - A.x) * 180) / Math.PI
-    return `<g class="march"><g transform="translate(${x} ${y}) rotate(${angle})"><path d="M-26 -5L6 -5L6 -12L24 0L6 12L6 5L-26 5Z" fill="${mine ? INK.ai : friend ? inkOf(m.clan) : INK.beni}" stroke="#fff" stroke-width="2"/></g>` +
+    return `<g class="march"><g transform="translate(${x} ${y}) rotate(${angle})"><path d="M-26 -5L6 -5L6 -12L24 0L6 12L6 5L-26 5Z" fill="${mine ? inkOf(me) : friend ? inkOf(m.clan) : INK.beni}" stroke="#fff" stroke-width="2"/></g>` +
       `<circle cx="${x}" cy="${y - 27}" r="15" fill="${inkOf(m.clan)}" stroke="#fff" stroke-width="2"/>${crest(m.clan, x, y - 27, 0.55)}` +
       `<text x="${x + 19}" y="${y - 20}" font-size="19" font-weight="700" fill="${mine || friend ? INK.sumi : INK.beni}" stroke="#fff" stroke-width="4" paint-order="stroke">${text}</text></g>`
   }).join('')

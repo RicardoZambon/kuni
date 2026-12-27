@@ -8,7 +8,7 @@ import Allocator from '../Allocator.vue'
 import { game, give, me, ME, place, t, ui } from '../store'
 
 const to = computed(() => game.value.fiefs[ui.planning!.to]!)
-const own = computed(() => to.value.owner === ME)
+const own = computed(() => to.value.owner === ME || (to.value.owner !== null && to.value.owner === me.value.ally))
 const from = computed(() => game.value.fiefs[ui.planning!.from]!)
 const bases = computed(() => neighbours(to.value.id).filter((n) => game.value.fiefs[n]!.owner === ME))
 const mission = ref<'conquer' | 'raid' | 'move'>('conquer')
@@ -55,8 +55,8 @@ function council(): void {
     wings.value.fields = { units: mission.value === 'raid' && units.cavalry >= 20 ? { ...noUnits(), cavalry: units.cavalry } : units, officers: ids.slice(0, 1) }
   }
 }
-function send(): void {
-  if (give({ type: 'march', from: from.value.id, to: to.value.id, mission: mission.value, wings: JSON.parse(JSON.stringify(wings.value)) })) ui.planning = null
+async function send(): Promise<void> {
+  if (await give({ type: 'march', from: from.value.id, to: to.value.id, mission: mission.value, wings: JSON.parse(JSON.stringify(wings.value)) })) ui.planning = null
 }
 </script>
 <template>

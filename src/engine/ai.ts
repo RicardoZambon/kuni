@@ -25,8 +25,8 @@ interface Temper {
 }
 const TEMPER: Record<Character, Temper> = {
   balanced: { courage: 0.7, guard: 0.35, army: 0.85, raids: 0.15, scouts: 0.5, build: {}, mix: unitsOf({ spear: 34, archer: 26, cavalry: 14, samurai: 18, sapper: 6 }) },
-  fierce: { courage: 0.6, guard: 0.25, army: 0.95, raids: 0.1, scouts: 0.45, build: { dojo: 1.5, walls: 0.6, towers: 0.5, traps: 0.4 }, mix: unitsOf({ spear: 30, archer: 14, cavalry: 12, samurai: 34, sapper: 7 }) },
-  patient: { courage: 0.68, guard: 0.35, army: 0.95, raids: 0, scouts: 0.4, build: { walls: 1.7, gate: 1.6, towers: 1.6, traps: 1.3 }, mix: unitsOf({ spear: 36, archer: 38, cavalry: 4, samurai: 14, sapper: 6 }) },
+  fierce: { courage: 0.64, guard: 0.25, army: 0.95, raids: 0.1, scouts: 0.45, build: { dojo: 1.5, walls: 0.6, towers: 0.5, traps: 0.4 }, mix: unitsOf({ spear: 30, archer: 14, cavalry: 12, samurai: 34, sapper: 7 }) },
+  patient: { courage: 0.64, guard: 0.28, army: 0.95, raids: 0, scouts: 0.4, build: { walls: 1.7, gate: 1.6, towers: 1.6, traps: 1.3 }, mix: unitsOf({ spear: 36, archer: 38, cavalry: 4, samurai: 14, sapper: 6 }) },
   raider: { courage: 0.66, guard: 0.3, army: 0.95, raids: 0.6, scouts: 0.5, build: { stables: 1.8, walls: 0.8 }, mix: unitsOf({ spear: 24, archer: 18, cavalry: 40, samurai: 10, sapper: 6 }) },
   rich: { courage: 0.88, guard: 0.45, army: 0.62, raids: 0, scouts: 0.35, build: { paddies: 1.4, village: 1.4, lumber: 1.3, mine: 1.3 }, mix: unitsOf({ spear: 30, archer: 24, cavalry: 12, samurai: 26, sapper: 6 }) },
   sly: { courage: 0.62, guard: 0.28, army: 0.95, raids: 0.3, scouts: 0.9, build: { shinobi: 1.9, traps: 1.5 }, mix: unitsOf({ spear: 28, archer: 32, cavalry: 16, samurai: 16, sapper: 6 }) },
@@ -173,7 +173,8 @@ function chooseBuilding(g: Game, clan: Clan, f: Fief): Building | null {
     if (['walls', 'gate', 'towers', 'traps'].includes(b)) v *= border ? 1.15 : 0.45
     if (['dojo', 'stables', 'shinobi'].includes(b) && !border) v *= 0.6
     if ((b === 'paddies' || b === 'village') && s.wood > 220) v *= 1.5
-    if (b === 'lumber' && s.wood < 60) v *= 1.5
+    // Wood builds everything, so a short store calls for more of it early.
+    if (b === 'lumber') v *= s.wood < 150 && g.moon < 40 ? 1.4 : 0.7
     if (b === 'mine' && s.iron < 25) v *= 1.4
     if (b === 'village' && f.people < workersNeeded(f)) v *= 1.6
     if ((b === 'paddies' || b === 'lumber' || b === 'mine') && f.people < workersNeeded(f) + 10) v *= 0.35
@@ -214,17 +215,18 @@ function train(g: Game, clan: Clan, t: Temper): void {
 }
 
 /** All orders of one computer clan for this moon. It sees only its own reports. */
-export function playClan(g: Game, id: number): void {
+/** With `keepHouse` it only builds, trains and guards, as the steward of a person who is away. */
+export function playClan(g: Game, id: number, keepHouse = false): void {
   const clan = g.clans[id]!
   const t = TEMPER[clan.character]
   const rule = rules.get(id) ?? {}
-  while (clan.points > 0) {
+  while (!keepHouse && clan.points > 0) {
     const wish = { fierce: ['war', 'command'], patient: ['command', 'rule'], raider: ['war', 'cunning'], rich: ['rule', 'command'], sly: ['cunning', 'war'], balanced: ['war', 'rule'] } as const
     const [a, b] = wish[clan.character]
     if (!order(g, id, { type: 'attribute', attribute: clan.attributes[a] <= clan.attributes[b] ? a : b }).ok &&
       !order(g, id, { type: 'attribute', attribute: 'command' }).ok && !order(g, id, { type: 'attribute', attribute: 'cunning' }).ok) break
   }
-  while (clan.talentChoices > 0) {
+  while (!keepHouse && clan.talentChoices > 0) {
     const pickOf = { fierce: 0, patient: 2, raider: 0, rich: 1, sly: 2, balanced: 1 }[clan.character]
     const tier = [['vanguard', 'quartermaster', 'mason'], ['nightMarch', 'riceReform', 'openEyes'], ['dreadBanner', 'lastStand', 'greatHouse']] as const
     if (!order(g, id, { type: 'talent', talent: tier[clan.talents.length]![pickOf]! }).ok) break
@@ -240,16 +242,17 @@ export function playClan(g: Game, id: number): void {
     const need = clan.stores.iron < 30 ? 'iron' : clan.stores.wood < 60 ? 'wood' : null
     if (need) order(g, id, { type: 'caravan', give: 'rice', get: need })
   }
+  if (clan.stores.wood > 260) order(g, id, { type: 'caravan', give: 'wood', get: clan.stores.iron < 40 ? 'iron' : 'rice' })
   train(g, clan, t)
-  if (clan.officers.length < officerLimit(g, id) && clan.stores.rice > food * 3 + HIRE_COST.rice && clan.stores.iron > 30) {
+  if (!keepHouse && clan.officers.length < officerLimit(g, id) && clan.stores.rice > food * 3 + HIRE_COST.rice && clan.stores.iron > 30) {
     const home = fiefsOf(g, id).filter((f) => isBorder(g, id, f)).sort((a, b) => men(b) - men(a))[0]
     if (home) order(g, id, { type: 'hire', fief: home.id })
   }
-  scout(g, clan, t)
+  if (!keepHouse) scout(g, clan, t)
   const threatened = new Set(g.marches.filter((m) => m.clan !== id && g.fiefs[m.to]!.owner === id && m.mission !== 'return' && m.left <= warning(g.fiefs[m.to]!)).map((m) => m.to))
   if (rule.seeksOath) befriend(g, clan, threatened)
-  if (!rule.neverAttack) attack(g, clan, t, threatened)
-  gather(g, clan, threatened)
+  if (!rule.neverAttack && !keepHouse) attack(g, clan, t, threatened)
+  if (!keepHouse) gather(g, clan, threatened)
   for (const f of fiefsOf(g, id)) {
     if (rule.neverDefend) {
       const posts = emptyPosts()

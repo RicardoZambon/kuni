@@ -5,7 +5,7 @@ import {
   newOfficer, officerLimit, officerOf, pay, postOfficers, sumPosts, sumWings, trainCost, trainRoom, wingOfficers, roadLength,
 } from './state'
 import { EVENTS } from './events'
-import { CALL_COST, CALL_REST, caravanLimit, caravanReturn, CARAVAN_LOAD, CARAVAN_MOONS, helpFor, OATH_COST, OATH_LIMIT, oathChance } from './pacts'
+import { agree, offer, CALL_COST, CALL_REST, caravanLimit, caravanReturn, CARAVAN_LOAD, CARAVAN_MOONS, helpFor, OATH_COST, OATH_LIMIT, oathChance } from './pacts'
 import { POSTS, UNITS, WINGS, type Building, type Character, type Clan, type Fief, type Game, type Order, type OrderError, type Result, type Stores } from './types'
 
 const fail = (error: OrderError): Result => ({ ok: false, error })
@@ -104,7 +104,10 @@ export function order(g: Game, clanId: number, o: Order): Result {
       const moons = marchMoons(g, clanId, o.from, o.to, units)
       if (moons === null || roadLength(o.from, o.to) === null) return fail('noRoad')
       if (o.mission === 'move') {
-        if (target.owner !== clanId) return fail('notYours')
+        // Men may also go to the fief of an ally. They change their banner, so no officer goes with them.
+        const gift = target.owner !== null && target.owner === clan.ally
+        if (target.owner !== clanId && !gift) return fail('notYours')
+        if (gift && officers.length) return fail('badCount')
         if (count(units) + officers.length < 1) return fail('badCount')
       } else {
         if (target.owner === clanId) return fail('ownFief')
@@ -152,8 +155,9 @@ export function order(g: Game, clanId: number, o: Order): Result {
     }
     case 'truce': {
       const other = g.clans[o.clan]
-      if (!other?.alive || o.clan === clanId || other.human) return fail('refused')
+      if (!other?.alive || o.clan === clanId) return fail('refused')
       if (inTruce(g, clanId, o.clan)) return fail('already')
+      if (other.human) return offer(g, clanId, o.clan, 'truce') ? done : fail('already')
       if (!canPay(clan.stores, TRUCE_COST)) return fail('stores')
       pay(clan.stores, TRUCE_COST)
       earn(other.stores, TRUCE_COST)
@@ -166,10 +170,11 @@ export function order(g: Game, clanId: number, o: Order): Result {
     }
     case 'oath': {
       const other = g.clans[o.clan]
-      if (!other?.alive || o.clan === clanId || other.human) return fail('refused')
+      if (!other?.alive || o.clan === clanId) return fail('refused')
       if (clan.ally != null || other.ally != null) return fail('already')
       if (!inTruce(g, clanId, o.clan)) return fail('needsTruce')
       if (fiefsOf(g, clanId).length >= OATH_LIMIT || fiefsOf(g, o.clan).length >= OATH_LIMIT) return fail('refused')
+      if (other.human) return offer(g, clanId, o.clan, 'oath') ? done : fail('already')
       if (!canPay(clan.stores, OATH_COST)) return fail('stores')
       pay(clan.stores, OATH_COST)
       earn(other.stores, OATH_COST)
@@ -178,8 +183,24 @@ export function order(g: Game, clanId: number, o: Order): Result {
       log(g, { moon: g.moon, kind: 'oath', clan: clanId, other: o.clan, accepted })
       return done
     }
+    case 'answer': {
+      const open = clan.offers?.find((x) => x.from === o.clan && x.pact === o.pact && x.until >= g.moon), other = g.clans[o.clan]
+      if (!open || !other?.alive) return fail('noOffer')
+      if (o.accept && o.pact === 'oath') {
+        if (clan.ally != null || other.ally != null) return fail('already')
+        if (!inTruce(g, clanId, o.clan)) return fail('needsTruce')
+        if (fiefsOf(g, clanId).length >= OATH_LIMIT || fiefsOf(g, o.clan).length >= OATH_LIMIT) return fail('refused')
+      }
+      if (o.accept) agree(g, clanId, o.clan, o.pact)
+      else {
+        clan.offers = clan.offers!.filter((x) => x !== open)
+        log(g, { moon: g.moon, kind: o.pact, clan: o.clan, other: clanId, accepted: false })
+      }
+      return done
+    }
     case 'call': {
       if (clan.ally == null) return fail('noAlly')
+      if (g.clans[clan.ally]!.human) return fail('friendCall')
       if (clan.called !== undefined && g.moon - clan.called < CALL_REST) return fail('tooSoon')
       const target = g.fiefs[o.to]
       if (!target) return fail('noHelp')

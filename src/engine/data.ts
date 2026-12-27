@@ -19,8 +19,8 @@ export interface UnitData {
 }
 
 export const UNIT: Record<Unit, UnitData> = {
-  spear: { attack: 1, tough: 1.05, siege: 0.05, cost: { rice: 10, wood: 6, iron: 1 }, moons: 1, food: 0.1 },
-  archer: { attack: 1.35, tough: 0.76, siege: 0.02, cost: { rice: 11, wood: 11, iron: 1 }, moons: 1, food: 0.1 },
+  spear: { attack: 1, tough: 0.98, siege: 0.05, cost: { rice: 10, wood: 9, iron: 1 }, moons: 1, food: 0.1 },
+  archer: { attack: 1.35, tough: 0.76, siege: 0.02, cost: { rice: 11, wood: 14, iron: 1 }, moons: 1, food: 0.1 },
   cavalry: { attack: 1.95, tough: 1.6, siege: 0.02, cost: { rice: 28, wood: 6, iron: 7 }, moons: 2, food: 0.22 },
   samurai: { attack: 2.2, tough: 2.25, siege: 0.1, cost: { rice: 26, wood: 6, iron: 10 }, moons: 2, food: 0.2 },
   sapper: { attack: 0.5, tough: 1, siege: 2, cost: { rice: 12, wood: 14, iron: 3 }, moons: 1, food: 0.11 },
@@ -31,18 +31,18 @@ export const MATCHUP: Record<Unit, Record<Unit, number>> = {
   spear: { spear: 1, archer: 0.95, cavalry: 1.75, samurai: 0.8, sapper: 1.1 },
   archer: { spear: 1.35, archer: 1, cavalry: 0.6, samurai: 1.7, sapper: 1 },
   cavalry: { spear: 0.7, archer: 1.7, cavalry: 1, samurai: 1, sapper: 1.6 },
-  samurai: { spear: 1.3, archer: 1.15, cavalry: 1, samurai: 1, sapper: 1.3 },
+  samurai: { spear: 1.4, archer: 1.15, cavalry: 1, samurai: 1, sapper: 1.3 },
   sapper: { spear: 0.9, archer: 1, cavalry: 0.7, samurai: 0.7, sapper: 1 },
 }
 
 /** How well a troop fights at each front. */
 export const ON_FRONT: Record<Post, { attack: Record<Unit, number>; defend: Record<Unit, number> }> = {
   gate: {
-    attack: { spear: 1, archer: 0.85, cavalry: 0.6, samurai: 1.15, sapper: 1 },
+    attack: { spear: 0.86, archer: 0.85, cavalry: 0.6, samurai: 1.15, sapper: 1 },
     defend: { spear: 1.2, archer: 1.1, cavalry: 0.6, samurai: 1.1, sapper: 0.8 },
   },
   wall: {
-    attack: { spear: 0.9, archer: 1, cavalry: 0.3, samurai: 1, sapper: 1 },
+    attack: { spear: 0.78, archer: 1, cavalry: 0.3, samurai: 1, sapper: 1 },
     defend: { spear: 1, archer: 1.3, cavalry: 0.35, samurai: 1, sapper: 0.8 },
   },
   fields: {
@@ -58,18 +58,18 @@ export const ON_FRONT: Record<Post, { attack: Record<Unit, number>; defend: Reco
 export interface BuildingData { cost: Stores; moons: number }
 /** Cost of level 1. Each level multiplies it by GROWTH. */
 export const BUILDING: Record<Building, BuildingData> = {
-  keep: { cost: { rice: 60, wood: 90, iron: 18 }, moons: 2 },
-  paddies: { cost: { rice: 15, wood: 45, iron: 0 }, moons: 1 },
-  lumber: { cost: { rice: 25, wood: 30, iron: 4 }, moons: 1 },
-  mine: { cost: { rice: 35, wood: 50, iron: 0 }, moons: 1 },
-  village: { cost: { rice: 45, wood: 55, iron: 0 }, moons: 1 },
-  dojo: { cost: { rice: 40, wood: 60, iron: 10 }, moons: 1 },
-  stables: { cost: { rice: 60, wood: 60, iron: 10 }, moons: 1 },
-  shinobi: { cost: { rice: 45, wood: 40, iron: 8 }, moons: 1 },
-  walls: { cost: { rice: 25, wood: 70, iron: 8 }, moons: 2 },
-  gate: { cost: { rice: 20, wood: 55, iron: 12 }, moons: 1 },
-  towers: { cost: { rice: 25, wood: 60, iron: 10 }, moons: 1 },
-  traps: { cost: { rice: 10, wood: 30, iron: 6 }, moons: 1 },
+  keep: { cost: { rice: 49, wood: 126, iron: 18 }, moons: 2 },
+  paddies: { cost: { rice: 12, wood: 63, iron: 0 }, moons: 1 },
+  lumber: { cost: { rice: 8, wood: 31, iron: 0 }, moons: 1 },
+  mine: { cost: { rice: 29, wood: 70, iron: 0 }, moons: 1 },
+  village: { cost: { rice: 37, wood: 77, iron: 0 }, moons: 1 },
+  dojo: { cost: { rice: 33, wood: 84, iron: 10 }, moons: 1 },
+  stables: { cost: { rice: 49, wood: 84, iron: 10 }, moons: 1 },
+  shinobi: { cost: { rice: 37, wood: 56, iron: 8 }, moons: 1 },
+  walls: { cost: { rice: 21, wood: 98, iron: 8 }, moons: 2 },
+  gate: { cost: { rice: 16, wood: 77, iron: 12 }, moons: 1 },
+  towers: { cost: { rice: 21, wood: 84, iron: 10 }, moons: 1 },
+  traps: { cost: { rice: 8, wood: 42, iron: 6 }, moons: 1 },
 }
 export const GROWTH = 1.55
 
@@ -121,13 +121,14 @@ export const neighbours = (id: number): number[] =>
 
 export interface ClanData { name: string; character: Character; home: number; lord: string; extra?: Partial<Buildings> }
 export const RIVALS: ClanData[] = [
-  { name: 'Iwagaki', character: 'patient', home: 4, lord: 'Iwagaki Sadanori', extra: { keep: 2, walls: 2, gate: 2, paddies: 3, lumber: 2, village: 2 } },
+  { name: 'Iwagaki', character: 'patient', home: 5, lord: 'Iwagaki Sadanori', extra: { keep: 2, walls: 2, gate: 2, paddies: 3, lumber: 2, village: 2 } },
   { name: 'Kogane', character: 'rich', home: 10, lord: 'Kogane Toyo', extra: { keep: 2, village: 2 } },
-  { name: 'Kagerō', character: 'sly', home: 7, lord: 'Kagerō Shizuka', extra: { keep: 2, shinobi: 1, paddies: 3, village: 2, dojo: 2, towers: 1 } },
-  { name: 'Hayakaze', character: 'raider', home: 9, lord: 'Hayakaze Ren', extra: { keep: 2, stables: 1, paddies: 3, village: 2 } },
+  { name: 'Kagerō', character: 'sly', home: 7, lord: 'Kagerō Shizuka', extra: { keep: 2, shinobi: 1, paddies: 3, towers: 1 } },
+  { name: 'Hayakaze', character: 'raider', home: 9, lord: 'Hayakaze Ren', extra: { keep: 2, stables: 1, paddies: 3, village: 2, gate: 2, dojo: 2 } },
   { name: 'Akaoni', character: 'fierce', home: 11, lord: 'Akaoni Gorō' },
 ]
 export const PLAYER_HOME = 1
+export const PLAYER_WORKS: Partial<Buildings> = { keep: 2, walls: 2, gate: 2, village: 2, paddies: 3 }
 /** The old capital. It has a stronger garrison and gives renown every moon. */
 export const CAPITAL = 6
 
