@@ -24,12 +24,12 @@ interface Temper {
   mix: Units
 }
 const TEMPER: Record<Character, Temper> = {
-  balanced: { courage: 0.7, guard: 0.35, army: 0.85, raids: 0.15, scouts: 0.5, build: {}, mix: unitsOf({ spear: 34, archer: 26, cavalry: 14, samurai: 18, sapper: 8 }) },
-  fierce: { courage: 0.6, guard: 0.25, army: 0.95, raids: 0.1, scouts: 0.45, build: { dojo: 1.5, walls: 0.6, towers: 0.5, traps: 0.4 }, mix: unitsOf({ spear: 30, archer: 14, cavalry: 12, samurai: 34, sapper: 10 }) },
-  patient: { courage: 0.72, guard: 0.38, army: 0.85, raids: 0, scouts: 0.4, build: { walls: 1.7, gate: 1.6, towers: 1.6, traps: 1.3 }, mix: unitsOf({ spear: 36, archer: 38, cavalry: 4, samurai: 14, sapper: 8 }) },
-  raider: { courage: 0.66, guard: 0.3, army: 0.95, raids: 0.6, scouts: 0.5, build: { stables: 1.8, walls: 0.8 }, mix: unitsOf({ spear: 24, archer: 18, cavalry: 40, samurai: 10, sapper: 8 }) },
-  rich: { courage: 0.82, guard: 0.4, army: 0.7, raids: 0, scouts: 0.35, build: { paddies: 1.4, village: 1.4, lumber: 1.3, mine: 1.3 }, mix: unitsOf({ spear: 30, archer: 24, cavalry: 12, samurai: 26, sapper: 8 }) },
-  sly: { courage: 0.68, guard: 0.3, army: 0.88, raids: 0.3, scouts: 0.9, build: { shinobi: 1.9, traps: 1.5 }, mix: unitsOf({ spear: 28, archer: 32, cavalry: 16, samurai: 16, sapper: 8 }) },
+  balanced: { courage: 0.7, guard: 0.35, army: 0.85, raids: 0.15, scouts: 0.5, build: {}, mix: unitsOf({ spear: 34, archer: 26, cavalry: 14, samurai: 18, sapper: 6 }) },
+  fierce: { courage: 0.6, guard: 0.25, army: 0.95, raids: 0.1, scouts: 0.45, build: { dojo: 1.5, walls: 0.6, towers: 0.5, traps: 0.4 }, mix: unitsOf({ spear: 30, archer: 14, cavalry: 12, samurai: 34, sapper: 7 }) },
+  patient: { courage: 0.68, guard: 0.35, army: 0.95, raids: 0, scouts: 0.4, build: { walls: 1.7, gate: 1.6, towers: 1.6, traps: 1.3 }, mix: unitsOf({ spear: 36, archer: 38, cavalry: 4, samurai: 14, sapper: 6 }) },
+  raider: { courage: 0.66, guard: 0.3, army: 0.95, raids: 0.6, scouts: 0.5, build: { stables: 1.8, walls: 0.8 }, mix: unitsOf({ spear: 24, archer: 18, cavalry: 40, samurai: 10, sapper: 6 }) },
+  rich: { courage: 0.88, guard: 0.45, army: 0.62, raids: 0, scouts: 0.35, build: { paddies: 1.4, village: 1.4, lumber: 1.3, mine: 1.3 }, mix: unitsOf({ spear: 30, archer: 24, cavalry: 12, samurai: 26, sapper: 6 }) },
+  sly: { courage: 0.62, guard: 0.28, army: 0.95, raids: 0.3, scouts: 0.9, build: { shinobi: 1.9, traps: 1.5 }, mix: unitsOf({ spear: 28, archer: 32, cavalry: 16, samurai: 16, sapper: 6 }) },
 }
 const BUILD: Record<Building, number> = {
   keep: 1.15, paddies: 1.5, lumber: 1, mine: 0.85, village: 1.2, dojo: 0.95, stables: 0.55, shinobi: 0.45, walls: 0.7, gate: 0.65, towers: 0.6, traps: 0.35,
