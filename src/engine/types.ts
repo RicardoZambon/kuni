@@ -123,7 +123,7 @@ export type EventKey =
   | 'ronin' | 'monks' | 'taxes' | 'smith' | 'bandits' | 'festival' | 'horses' | 'deserters' | 'carpenters' | 'spy'
 
 export type FactorKey =
-  | 'numbers' | 'matchup' | 'cover' | 'towers' | 'traps' | 'flank' | 'drill' | 'leader' | 'season' | 'post' | 'hunger'
+  | 'numbers' | 'matchup' | 'cover' | 'towers' | 'traps' | 'flank' | 'drill' | 'leader' | 'season' | 'post' | 'hunger' | 'crowd' | 'stand'
 
 /** `edge` above 0 helped the attacker. It is the logarithm of the advantage. */
 export interface Factor { key: FactorKey; edge: number }

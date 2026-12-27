@@ -4,7 +4,7 @@ import {
 } from './data'
 import { int, next, pick, type Rng } from './rng'
 import {
-  POSTS, UNITS, WINGS, type Building, type Character, type Clan, type Difficulty, type Fief, type Game, type Group, type Groups,
+  POSTS, UNITS, WINGS, type Building, type Buildings, type Character, type Clan, type Difficulty, type Fief, type Game, type Group, type Groups,
   type LogEntry, type March, type Officer, type Post, type Season, type Stores, type Talent, type Unit, type Units, type Way, type Wing,
 } from './types'
 
@@ -82,8 +82,8 @@ export function income(g: Game, fief: Fief, season: Season = seasonOf(g.moon)): 
   if (hasTalent(clan, 'riceReform')) rice *= 1.15
   return {
     rice: Math.round(rice),
-    wood: Math.round((10 + 11 * fief.buildings.lumber) * land.wood * k),
-    iron: Math.round((2 + 5 * fief.buildings.mine) * land.iron * k),
+    wood: Math.round((14 + 14 * fief.buildings.lumber) * land.wood * k),
+    iron: Math.round((2 + 4.5 * fief.buildings.mine) * land.iron * k),
   }
 }
 
@@ -139,6 +139,9 @@ export function log(g: Game, entry: LogEntry): void {
   if (g.log.length > 300) g.log.splice(0, g.log.length - 300)
 }
 
+/** Men who can fight well inside the keep. More men get in each other's way. */
+export const keepRoom = (level: number): number => 40 + 30 * level
+
 /** The post where new men of this type go: where most of their kind already stand. */
 export function usualPost(fief: Fief, unit: Unit): Post {
   let best: Post = { spear: 'gate', archer: 'wall', cavalry: 'fields', samurai: 'keep', sapper: 'keep' }[unit] as Post
@@ -168,7 +171,7 @@ export function newGame(setup: Setup): Game {
   }
   g.fiefs = PLACES.map((_, id) => neutralFief(g, id))
   addClan(g, setup.clanName, setup.lordName, setup.character ?? 'balanced', setup.way, PLAYER_HOME, setup.human ?? true)
-  for (const r of RIVALS) addClan(g, r.name, r.lord, r.character, RIVAL_WAY[r.character], r.home, false)
+  for (const r of RIVALS) addClan(g, r.name, r.lord, r.character, RIVAL_WAY[r.character], r.home, false, r.extra)
   return g
 }
 
@@ -189,7 +192,7 @@ function neutralFief(g: Rng & Game, id: number): Fief {
   }
 }
 
-function addClan(g: Game, name: string, lordName: string, character: Character, way: Way, home: number, human: boolean): void {
+function addClan(g: Game, name: string, lordName: string, character: Character, way: Way, home: number, human: boolean, extra: Partial<Buildings> = {}): void {
   const id = g.clans.length
   const clan: Clan = {
     id, name, human, character, stores: { rice: 260, wood: 200, iron: 60 }, attributes: { ...WAYS[way] }, points: 0,
@@ -200,7 +203,7 @@ function addClan(g: Game, name: string, lordName: string, character: Character, 
   clan.officers.push(newOfficer(g, 3))
   const f = g.fiefs[home]!
   Object.assign(f, { owner: id, people: 290, drill: 25, posts: emptyPosts() })
-  f.buildings = { ...emptyBuildings(), keep: 1, paddies: 2, lumber: 1, mine: 1, village: 1, dojo: 1, walls: 1, gate: 1 }
+  f.buildings = { ...emptyBuildings(), keep: 1, paddies: 2, lumber: 1, mine: 1, village: 1, dojo: 1, walls: 1, gate: 1, ...extra }
   f.posts.gate.units.spear = 40
   f.posts.wall.units.archer = 30
   f.posts.keep.units.spear = 20

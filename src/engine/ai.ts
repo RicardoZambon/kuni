@@ -26,13 +26,13 @@ interface Temper {
 const TEMPER: Record<Character, Temper> = {
   balanced: { courage: 0.7, guard: 0.35, army: 0.85, raids: 0.15, scouts: 0.5, build: {}, mix: unitsOf({ spear: 34, archer: 26, cavalry: 14, samurai: 18, sapper: 8 }) },
   fierce: { courage: 0.6, guard: 0.25, army: 0.95, raids: 0.1, scouts: 0.45, build: { dojo: 1.5, walls: 0.6, towers: 0.5, traps: 0.4 }, mix: unitsOf({ spear: 30, archer: 14, cavalry: 12, samurai: 34, sapper: 10 }) },
-  patient: { courage: 0.8, guard: 0.45, army: 0.85, raids: 0, scouts: 0.4, build: { walls: 1.7, gate: 1.6, towers: 1.6, traps: 1.3 }, mix: unitsOf({ spear: 36, archer: 38, cavalry: 4, samurai: 14, sapper: 8 }) },
+  patient: { courage: 0.72, guard: 0.38, army: 0.85, raids: 0, scouts: 0.4, build: { walls: 1.7, gate: 1.6, towers: 1.6, traps: 1.3 }, mix: unitsOf({ spear: 36, archer: 38, cavalry: 4, samurai: 14, sapper: 8 }) },
   raider: { courage: 0.66, guard: 0.3, army: 0.95, raids: 0.6, scouts: 0.5, build: { stables: 1.8, walls: 0.8 }, mix: unitsOf({ spear: 24, archer: 18, cavalry: 40, samurai: 10, sapper: 8 }) },
-  rich: { courage: 0.75, guard: 0.35, army: 0.8, raids: 0, scouts: 0.4, build: { paddies: 1.4, village: 1.4, lumber: 1.3, mine: 1.3 }, mix: unitsOf({ spear: 30, archer: 24, cavalry: 12, samurai: 26, sapper: 8 }) },
+  rich: { courage: 0.82, guard: 0.4, army: 0.7, raids: 0, scouts: 0.35, build: { paddies: 1.4, village: 1.4, lumber: 1.3, mine: 1.3 }, mix: unitsOf({ spear: 30, archer: 24, cavalry: 12, samurai: 26, sapper: 8 }) },
   sly: { courage: 0.68, guard: 0.3, army: 0.88, raids: 0.3, scouts: 0.9, build: { shinobi: 1.9, traps: 1.5 }, mix: unitsOf({ spear: 28, archer: 32, cavalry: 16, samurai: 16, sapper: 8 }) },
 }
 const BUILD: Record<Building, number> = {
-  keep: 1.15, paddies: 1.25, lumber: 1.05, mine: 0.95, village: 1, dojo: 0.95, stables: 0.55, shinobi: 0.45, walls: 0.7, gate: 0.65, towers: 0.6, traps: 0.35,
+  keep: 1.15, paddies: 1.5, lumber: 1, mine: 0.85, village: 1.2, dojo: 0.95, stables: 0.55, shinobi: 0.45, walls: 0.7, gate: 0.65, towers: 0.6, traps: 0.35,
 }
 
 /** The simulator uses these to test strategies. The game never sets them. */
@@ -52,10 +52,10 @@ export function suggestPosts(units: Units, officers: number[], clan?: Clan): Gro
     }
     posts[rest].units[t] += left
   }
-  spread('spear', { wall: 0.3, fields: 0.2 }, 'gate')
-  spread('archer', { gate: 0.35 }, 'wall')
+  spread('spear', { wall: 0.15, fields: 0.35, keep: 0.2 }, 'gate')
+  spread('archer', { gate: 0.45, keep: 0.1 }, 'wall')
   spread('cavalry', {}, 'fields')
-  spread('samurai', { gate: 0.35, wall: 0.25 }, 'keep')
+  spread('samurai', { gate: 0.45, wall: 0.1 }, 'keep')
   spread('sapper', {}, 'keep')
   const ranked = [...officers].sort((a, b) => rank(b) - rank(a))
   const seats: Post[] = ['gate', 'wall', 'keep', 'fields']
@@ -136,6 +136,7 @@ export function plans(units: Units, officers: number[], clan: Clan): Groups<Wing
   return [
     make({}, 0),
     make({ cavalry: 1 }, 0),
+    make({ cavalry: 1 }, 1),
     make({ cavalry: 1, spear: 0.4, samurai: 0.25 }, 0),
     make({ cavalry: 1, spear: 0.25, archer: 0.25 }, 0.4),
   ]
@@ -171,6 +172,7 @@ function chooseBuilding(g: Game, clan: Clan, f: Fief): Building | null {
     if (b === 'keep') v = BUILD.keep * (Math.max(f.buildings.paddies, f.buildings.dojo, f.buildings.lumber) > level ? 1.1 : 0.5) / (1 + level * 0.35)
     if (['walls', 'gate', 'towers', 'traps'].includes(b)) v *= border ? 1.15 : 0.45
     if (['dojo', 'stables', 'shinobi'].includes(b) && !border) v *= 0.6
+    if ((b === 'paddies' || b === 'village') && s.wood > 220) v *= 1.5
     if (b === 'lumber' && s.wood < 60) v *= 1.5
     if (b === 'mine' && s.iron < 25) v *= 1.4
     if (b === 'village' && f.people < workersNeeded(f)) v *= 1.6

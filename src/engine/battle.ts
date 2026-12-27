@@ -1,6 +1,6 @@
 import { MATCHUP, ON_FRONT, PLACES, SEASON, TERRAIN, UNIT } from './data'
 import { range, type Rng } from './rng'
-import { addUnits, count, hasTalent, mapUnits, noUnits } from './state'
+import { addUnits, count, hasTalent, keepRoom, mapUnits, noUnits } from './state'
 import {
   UNITS, type Clan, type Factor, type FactorKey, type Fief, type FrontReport, type Group, type Post, type Season, type Terrain,
   type Trait, type Unit, type Units, type Wing,
@@ -39,6 +39,11 @@ export interface BattleResult {
   trapsUsed: boolean
 }
 
+const EMPTY_FRONT = 1.3
+/** Men who can fight side by side at a front. More men help less. */
+export const WIDTH = { gate: 110, wall: 170 }
+const RESERVE_ROUND = 2
+const crowdPower = (men: number, width: number): number => (men > width ? Math.sqrt(width / men) : 1)
 const PACE = 0.13
 const TRAIT_UNIT: Partial<Record<Trait, Unit>> = { spearMaster: 'spear', archeryMaster: 'archer', rider: 'cavalry', duelist: 'samurai' }
 
@@ -64,8 +69,8 @@ export const worksOf = (f: Fief): BattleInput['works'] => ({
 export const terrainOf = (fief: number): Terrain => PLACES[fief]!.terrain
 
 const COVER = {
-  gate: (l: number) => 0.14 + 0.07 * l,
-  wall: (l: number) => 0.18 + 0.075 * l,
+  gate: (l: number) => 0.25 + 0.07 * l,
+  wall: (l: number) => 0.28 + 0.07 * l,
   keep: (l: number) => 0.06 + 0.05 * l,
 }
 const STRENGTH = { gate: (l: number) => 45 + 50 * l, wall: (l: number) => 65 + 65 * l }
@@ -86,6 +91,8 @@ interface Front {
   /** Share of the attackers lost to traps before the first round. */
   traps: number
   maxRounds: number
+  /** Men from the keep who join the defenders after the first rounds. */
+  reserve?: Units
 }
 
 /** Damage per round of one side against the other, before the side multipliers. Men lost, by type. */
@@ -109,12 +116,15 @@ function fight(rng: Rng, att: Side, def: Side, front: Front): FrontReport & { at
   const place = ON_FRONT[front.front]
   const a0 = { ...att.units }, d0 = { ...def.units }
   let a = { ...a0 }, d = { ...d0 }
+  const reserve = front.reserve && count(front.reserve) >= 1 ? front.reserve : null
+  const allD = reserve ? addUnits(d0, reserve) : d0
   const factors: Factor[] = []
   const note = (key: FactorKey, edge: number): void => { if (Math.abs(edge) > 0.02) factors.push({ key, edge: clampEdge(edge) }) }
 
   const plain = () => 1
   const lossRate = (x: Units, y: Units, f: (t: Unit) => number): number => count(strike(x, y, f)) / count(x)
-  if (count(a) > 0 && count(d) > 0) {
+  if (count(a) > 0 && count(allD) > 0) {
+    const d = allD
     note('numbers', 2 * Math.log(count(a) / count(d)))
     const base = lossRate(a, d, plain) / lossRate(d, a, plain)
     note('matchup', Math.log(base))
@@ -123,14 +133,14 @@ function fight(rng: Rng, att: Side, def: Side, front: Front): FrontReport & { at
     const weather = lossRate(a, d, (t) => seasonPower(front.season, t)) / lossRate(d, a, (t) => seasonPower(front.season, t))
     note('season', Math.log(weather / base))
   }
-  for (const key of ['flank', 'drill', 'leader', 'hunger'] as const) note(key, Math.log((att.mult[key] ?? 1) / (def.mult[key] ?? 1)))
+  for (const key of ['flank', 'drill', 'leader', 'hunger', 'crowd', 'stand'] as const) note(key, Math.log((att.mult[key] ?? 1) / (def.mult[key] ?? 1)))
 
   if (front.traps > 0) {
     a = mapUnits((t) => a[t] * (1 - front.traps))
     note('traps', 2 * Math.log(1 - front.traps))
   }
-  const powerA = product(att.mult) * range(rng, 0.92, 1.08)
-  const powerD = product(def.mult) * range(rng, 0.92, 1.08)
+  const powerA = product(att.mult) * range(rng, 0.87, 1.13)
+  const powerD = product(def.mult) * range(rng, 0.87, 1.13)
   const siegeCraft = att.trait === 'siegewright' ? 1.4 : 1
   let strength = front.strength
   let cover = front.cover
@@ -138,8 +148,10 @@ function fight(rng: Rng, att: Side, def: Side, front: Front): FrontReport & { at
   let winner: FrontReport['winner'] = 'nobody'
   while (rounds < front.maxRounds) {
     if (count(a) < 0.5) { winner = 'defender'; break }
+    if (reserve && rounds === RESERVE_ROUND) d = addUnits(d, reserve)
+    const waiting = reserve !== null && rounds < RESERVE_ROUND
     const undefended = count(d) < 0.5
-    if (undefended && strength <= 0) { winner = 'attacker'; break }
+    if (undefended && strength <= 0 && !waiting) { winner = 'attacker'; break }
     rounds++
     const hitD = strike(a, d, (t) => place.attack[t] * seasonPower(front.season, t) * traitPower(att.trait, t))
     const hitA = strike(d, a, (t) => place.defend[t] * seasonPower(front.season, t) * traitPower(def.trait, t))
@@ -153,8 +165,8 @@ function fight(rng: Rng, att: Side, def: Side, front: Front): FrontReport & { at
     d = mapUnits((t) => Math.max(0, d[t] - hitD[t] * powerA * (1 - cover)))
     a = mapUnits((t) => Math.max(0, a[t] - hitA[t] * powerD - a[t] * Math.min(0.25, arrows)))
     const attBroken = count(a) < count(a0) * att.breakAt
-    const defBroken = !undefended && count(d) < count(d0) * def.breakAt
-    if (attBroken && defBroken) { winner = count(a) / count(a0) >= count(d) / count(d0) ? 'attacker' : 'defender'; break }
+    const defBroken = !undefended && !waiting && count(d) < count(allD) * def.breakAt
+    if (attBroken && defBroken) { winner = count(a) / count(a0) >= count(d) / count(allD) ? 'attacker' : 'defender'; break }
     if (attBroken) { winner = 'defender'; break }
     if (defBroken) { winner = 'attacker'; break }
   }
@@ -162,9 +174,9 @@ function fight(rng: Rng, att: Side, def: Side, front: Front): FrontReport & { at
   if (rounds > 0) { note('cover', coverSum / rounds); note('towers', -towerSum / rounds) }
   // The side that runs loses more men on the way out.
   if (winner === 'defender') a = mapUnits((t) => a[t] * 0.86)
-  else d = mapUnits((t) => d[t] * 0.82)
+  else d = mapUnits((t) => d[t] * 0.9)
   return {
-    front: front.front, attackers: a0, defenders: d0, attackersLost: mapUnits((t) => a0[t] - a[t]), defendersLost: mapUnits((t) => d0[t] - d[t]),
+    front: front.front, attackers: a0, defenders: allD, attackersLost: mapUnits((t) => a0[t] - a[t]), defendersLost: mapUnits((t) => allD[t] - d[t]),
     winner, breached: front.strength > 0 && strength <= 0, rounds, factors, attLeft: a, defLeft: d,
   }
 }
@@ -185,7 +197,7 @@ export function resolveBattle(input: BattleInput, rng: Rng): BattleResult {
     drill: drillPower(input.defenceDrill), leader: h.leader, hunger: input.defenceHungry ? 0.8 : 1, flank,
   })
   const attBreak = (h: Host): number => 0.52 - h.nerve
-  const defBreak = (h: Host): number => 0.45 - h.nerve + (input.dread ? 0.08 : 0)
+  const defBreak = (h: Host): number => 0.36 - h.nerve + (input.dread ? 0.08 : 0)
   const trapPower = works.traps * input.trapCraft
   let trapsUsed = false
 
@@ -221,36 +233,50 @@ export function resolveBattle(input: BattleInput, rng: Rng): BattleResult {
   // 2. Gate and wall.
   const through: Units[] = []
   const breached = { walls: false, gate: false }
+  // The reserve runs to the front that needs it most.
+  const need = (w: 'gate' | 'wall'): number => count(attack[w].units) / (count(defence[w].units) + 20)
+  const called = need('gate') >= need('wall') ? 'gate' : 'wall'
+  const reserveMen = count(defence.keep.units)
+  const canRun = Math.min(1, keepRoom(works.keep) / Math.max(1, reserveMen))
+  const reserve = mapUnits((t) => (t === 'sapper' ? 0 : defence.keep.units[t] * canRun))
   for (const front of ['gate', 'wall'] as const) {
     const h = attack[front]
     if (count(h.units) <= 0) continue
     if (front === 'wall') trapsUsed ||= works.traps > 0
     const level = front === 'gate' ? works.gate : works.walls
+    // Archers at the other front shoot from the side, unless they fight for their own lives.
+    const beside = front === 'gate' ? 'wall' : 'gate'
+    const support = count(attack[beside].units) > 0 ? 0 : defenceLeft[beside].archer * 0.11 * SEASON[input.season].archer
     const both = count(attack.gate.units) > 0 && count(attack.wall.units) > 0
     const r = fight(rng,
-      { units: h.units, mult: attMult(h, flankA), trait: h.trait, breakAt: attBreak(h) },
-      { units: defence[front].units, mult: defMult(defence[front], flankD), trait: defence[front].trait, breakAt: defBreak(defence[front]) },
+      { units: h.units, mult: { ...attMult(h, flankA), crowd: crowdPower(count(h.units), WIDTH[front]) }, trait: h.trait, breakAt: attBreak(h) },
+      { units: defence[front].units, mult: { ...defMult(defence[front], flankD), crowd: crowdPower(count(defence[front].units), WIDTH[front]) }, trait: defence[front].trait, breakAt: defBreak(defence[front]) },
       {
         front, season: input.season, cover: COVER[front](level) + TERRAIN[input.terrain].cover, strength: STRENGTH[front](level),
-        towers: works.towers * 2.4 * (both ? 0.6 : 1), traps: front === 'wall' ? Math.min(0.2, 0.02 * trapPower) : 0, maxRounds: 9,
+        towers: works.towers * 2.4 * (both ? 0.6 : 1) + support, traps: front === 'wall' ? Math.min(0.2, 0.02 * trapPower) : 0, maxRounds: 9,
+        reserve: called === front ? reserve : undefined,
       })
     fronts.push(r)
     attackLeft[front] = r.attLeft
     defenceLeft[front] = r.defLeft
+    if (called === front) defenceLeft.keep = mapUnits((t) => defence.keep.units[t] - reserve[t])
     if (r.breached) breached[front === 'gate' ? 'gate' : 'walls'] = true
     if (r.winner === 'attacker') through.push(r.attLeft)
   }
   if (!through.length) return finish(false, breached)
 
   // 3. The keep. Everyone who fell back joins the reserve.
+  // An empty front lets the attackers in fresh and in order. A crowded keep cannot use all its men.
+  const walkedIn = (['gate', 'wall'] as const).some((w) => count(attack[w].units) > 0 && count(defence[w].units) < 0.15 * count(attack[w].units) && attackLeft[w] !== attack[w].units)
+  const crowding = crowdPower(count(defenceLeft.keep), keepRoom(works.keep))
   const winners = (['gate', 'wall', 'fields'] as Wing[]).filter((w) => fronts.some((f) => f.front === w && f.winner === 'attacker'))
   const best = winners.map((w) => attack[w]).sort((x, y) => y.leader - x.leader)[0]!
   const storm = winners.reduce((sum, w) => addUnits(sum, attackLeft[w]), noUnits())
   const stand = (['gate', 'wall', 'fields', 'keep'] as Post[]).reduce((sum, p) => addUnits(sum, defenceLeft[p]), noUnits())
   const host = [defence.keep, defence.gate, defence.wall, defence.fields].sort((x, y) => y.leader - x.leader)[0]!
   const r = fight(rng,
-    { units: storm, mult: attMult(best), trait: best.trait, breakAt: 0.42 - best.nerve },
-    { units: stand, mult: { ...defMult(host), post: input.lastStand ? 1.2 : 1 }, trait: host.trait, breakAt: input.dread ? 0.25 : 0.18 },
+    { units: storm, mult: attMult(best, walkedIn ? EMPTY_FRONT : 1), trait: best.trait, breakAt: 0.42 - best.nerve },
+    { units: stand, mult: { ...defMult(host), crowd: crowding, stand: input.lastStand ? 1.2 : 1 }, trait: host.trait, breakAt: input.dread ? 0.25 : 0.18 },
     { front: 'keep', season: input.season, cover: COVER.keep(works.keep), strength: 0, towers: 0, traps: 0, maxRounds: 14 })
   fronts.push(r)
   const keepA = count(storm) > 0 ? count(r.attLeft) / count(storm) : 0

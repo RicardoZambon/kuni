@@ -1,7 +1,7 @@
 import { setRules, type Rules } from '../engine/ai'
-import { armySize, endMoon, fiefsOf, newGame, type Character, type Difficulty, type Game } from '../engine'
+import { armySize, endMoon, fiefsOf, newGame, type Character, type Difficulty, type Game, type Way } from '../engine'
 
-export interface Job { group: string; seed: number; character: Character; rules?: Rules; difficulty?: Difficulty }
+export interface Job { group: string; seed: number; character: Character; rules?: Rules; difficulty?: Difficulty; way?: Way }
 export interface Row {
   group: string; winner: number; winnerCharacter: Character; reason: string; moons: number; seatFiefs: number; seatAlive: boolean
   conquests: number; battles: number; attackerWins: number; raids: number; raidWins: number; seatRank: number; largest: number; seatArmy: number
@@ -10,7 +10,7 @@ export interface Row {
 /** A whole game with computers in all seats. Seat 0 is the seat of the player. */
 export function play(job: Job, watch?: (g: Game) => void): Row {
   const g = newGame({
-    seed: job.seed, difficulty: job.difficulty ?? 'even', tutorial: false, clanName: 'Seat', lordName: 'Seat', way: 'stone', human: false, character: job.character,
+    seed: job.seed, difficulty: job.difficulty ?? 'even', tutorial: false, clanName: 'Seat', lordName: 'Seat', way: job.way ?? 'stone', human: false, character: job.character,
   })
   setRules(0, job.rules ?? null)
   const seen = new Set<number>()

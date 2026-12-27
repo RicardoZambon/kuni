@@ -18,16 +18,16 @@ export interface UnitData {
 
 export const UNIT: Record<Unit, UnitData> = {
   spear: { attack: 1, tough: 1.05, siege: 0.05, cost: { rice: 10, wood: 6, iron: 1 }, moons: 1, food: 0.1 },
-  archer: { attack: 1.05, tough: 0.75, siege: 0.02, cost: { rice: 12, wood: 12, iron: 1 }, moons: 1, food: 0.11 },
+  archer: { attack: 1.35, tough: 0.8, siege: 0.02, cost: { rice: 11, wood: 11, iron: 1 }, moons: 1, food: 0.1 },
   cavalry: { attack: 1.95, tough: 1.6, siege: 0.02, cost: { rice: 28, wood: 6, iron: 7 }, moons: 2, food: 0.22 },
-  samurai: { attack: 1.8, tough: 1.8, siege: 0.1, cost: { rice: 26, wood: 6, iron: 11 }, moons: 2, food: 0.2 },
+  samurai: { attack: 2.1, tough: 2.15, siege: 0.1, cost: { rice: 26, wood: 6, iron: 10 }, moons: 2, food: 0.2 },
   sapper: { attack: 0.5, tough: 0.9, siege: 0.75, cost: { rice: 12, wood: 14, iron: 3 }, moons: 1, food: 0.11 },
 }
 
 /** Attack multiplier of the first troop against the second. */
 export const MATCHUP: Record<Unit, Record<Unit, number>> = {
   spear: { spear: 1, archer: 1, cavalry: 1.75, samurai: 0.8, sapper: 1.1 },
-  archer: { spear: 1.3, archer: 1, cavalry: 0.7, samurai: 1.25, sapper: 1 },
+  archer: { spear: 1.35, archer: 1, cavalry: 0.65, samurai: 1.35, sapper: 1 },
   cavalry: { spear: 0.7, archer: 1.7, cavalry: 1, samurai: 1, sapper: 1.6 },
   samurai: { spear: 1.3, archer: 1.15, cavalry: 1, samurai: 1, sapper: 1.3 },
   sapper: { spear: 0.9, archer: 1, cavalry: 0.7, samurai: 0.7, sapper: 1 },
@@ -41,7 +41,7 @@ export const ON_FRONT: Record<Post, { attack: Record<Unit, number>; defend: Reco
   },
   wall: {
     attack: { spear: 0.9, archer: 1, cavalry: 0.3, samurai: 1, sapper: 1 },
-    defend: { spear: 1, archer: 1.35, cavalry: 0.35, samurai: 1, sapper: 0.8 },
+    defend: { spear: 1, archer: 1.3, cavalry: 0.35, samurai: 1, sapper: 0.8 },
   },
   fields: {
     attack: { spear: 1, archer: 0.95, cavalry: 1.25, samurai: 1, sapper: 0.8 },
@@ -117,12 +117,12 @@ export const roadLength = (a: number, b: number): number | null =>
 export const neighbours = (id: number): number[] =>
   ROADS.flatMap(([x, y]) => (x === id ? [y] : y === id ? [x] : []))
 
-export interface ClanData { name: string; character: Character; home: number; lord: string }
+export interface ClanData { name: string; character: Character; home: number; lord: string; extra?: Partial<Buildings> }
 export const RIVALS: ClanData[] = [
-  { name: 'Iwagaki', character: 'patient', home: 4, lord: 'Iwagaki Sadanori' },
-  { name: 'Kogane', character: 'rich', home: 5, lord: 'Kogane Toyo' },
-  { name: 'Kagerō', character: 'sly', home: 7, lord: 'Kagerō Shizuka' },
-  { name: 'Hayakaze', character: 'raider', home: 9, lord: 'Hayakaze Ren' },
+  { name: 'Iwagaki', character: 'patient', home: 4, lord: 'Iwagaki Sadanori', extra: { walls: 2, gate: 2, paddies: 3, village: 2 } },
+  { name: 'Kogane', character: 'rich', home: 10, lord: 'Kogane Toyo' },
+  { name: 'Kagerō', character: 'sly', home: 7, lord: 'Kagerō Shizuka', extra: { shinobi: 1, paddies: 3, towers: 1 } },
+  { name: 'Hayakaze', character: 'raider', home: 9, lord: 'Hayakaze Ren', extra: { stables: 1 } },
   { name: 'Akaoni', character: 'fierce', home: 11, lord: 'Akaoni Gorō' },
 ]
 export const PLAYER_HOME = 1
