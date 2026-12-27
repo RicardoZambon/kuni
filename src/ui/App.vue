@@ -8,7 +8,7 @@ import { crest, inkOf } from './art/ink'
 import Cost from './Cost.vue'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
-import { closeBattle, exportFile, fief, game, give, guideTarget, importFile, me, ME, newsText, openBattle, passMoon, place, t, ui, type View } from './store'
+import { closeBattle, exportFile, fief, game, give, guideTarget, importFile, me, ME, myFiefs, newsText, openBattle, passMoon, place, t, tip, ui, type View } from './store'
 import BattleReport from './views/BattleReport.vue'
 import ClanPanel from './views/ClanPanel.vue'
 import DefencePanel from './views/DefencePanel.vue'
@@ -21,21 +21,19 @@ import StartScreen from './views/StartScreen.vue'
 const views: View[] = ['map', 'fief', 'defence', 'clan', 'reports']
 const post = ref<Post>('gate'), stage = ref<HTMLElement>(), panel = ref<HTMLElement>()
 const season = computed(() => seasonOf(game.value.moon))
+/** A clan without land has no town to show. */
+const onLand = computed(() => myFiefs.value.length > 0 && (ui.view === 'fief' || ui.view === 'defence'))
 const scene = computed(() => {
   const g = game.value
+  if (!onLand.value) return drawMap(g, ME, ui.planning?.to ?? ui.target, t.value.ui.free)
   if (ui.view === 'fief') return drawTown(g, fief.value)
-  if (ui.view === 'defence') {
-    const stands = Object.fromEntries(POSTS.map((p) => [p, { units: fief.value.posts[p].units, officers: fief.value.posts[p].officers.length }])) as Record<Post, Stand>
+  const stands = Object.fromEntries(POSTS.map((p) => [p, { units: fief.value.posts[p].units, officers: fief.value.posts[p].officers.length }])) as Record<Post, Stand>
     return drawPosts(stands, fief.value.buildings, season.value, ME, post.value, t.value.posts)
-  }
-  return drawMap(g, ME, ui.planning?.to ?? ui.target, t.value.ui.free)
 })
-const onLand = computed(() => ui.view === 'fief' || ui.view === 'defence')
 const net = computed(() => { const i = clanIncome(game.value, ME); return { rice: i.rice - upkeep(game.value, ME), wood: i.wood, iron: i.iron } })
 const battle = computed(() => game.value.reports.find((r) => r.id === ui.battle))
 const event = computed(() => (me.value.event ? { ...me.value.event, words: t.value.events[me.value.event.key], options: EVENTS[me.value.event.key] } : null))
 const sign = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`)
-const tip = computed(() => (ui.guide >= 0 ? t.value.guide[ui.guide] : undefined))
 const unread = computed(() => game.value.reports.some((r) => (r.attacker === ME || r.defender === ME) && r.id > ui.read))
 
 function tap(e: Event): void {
@@ -73,12 +71,12 @@ function pickFile(e: Event): void { const f = (e.target as HTMLInputElement).fil
     <div class="cartouche" lang="ja" aria-hidden="true">{{ onLand ? PLACES[fief.id]!.kanji : '秋津島' }}<small>{{ { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }[season] }}</small></div>
 
     <aside ref="panel" class="panel paper">
-      <section v-if="tip" class="guide"><h3>{{ tip.title }}</h3><p>{{ tip.text }}</p><button class="plain" @click="ui.guide = -1">{{ ui.guide === t.guide.length - 1 ? t.ui.nextTip : t.ui.skipGuide }}</button></section>
+      <section v-if="tip" class="guide" :class="{ danger: tip.danger !== undefined }"><h3>{{ tip.title }}</h3><p>{{ tip.text }}</p><button v-if="tip.danger !== undefined" @click="ui.fief = tip.danger; ui.view = 'defence'">{{ t.ui.defence }}</button><button class="plain" @click="ui.guide = -1">{{ ui.guide === t.guide.length - 1 ? t.ui.nextTip : t.ui.skipGuide }}</button></section>
       <section v-if="me.hungry" class="alarm">{{ t.ui.hungry }}</section>
       <section v-if="ui.newsOpen" class="news"><header class="row"><h3>{{ t.ui.news }}</h3><button class="plain" :aria-label="t.ui.close" @click="ui.newsOpen = false">✕</button></header>
         <ul><li v-for="(e, i) in ui.news" :key="i" :class="{ bad: newsText(e).bad, good: newsText(e).good }">{{ newsText(e).text }} <button v-if="newsText(e).report" class="link" @click="openBattle(newsText(e).report!)">{{ t.ui.seeReport }}</button></li></ul></section>
       <Planner v-if="ui.view === 'map' && ui.planning" />
-      <MapPanel v-else-if="ui.view === 'map'" />
+      <MapPanel v-else-if="ui.view === 'map' || (!myFiefs.length && (ui.view === 'fief' || ui.view === 'defence'))" />
       <FiefPanel v-else-if="ui.view === 'fief'" />
       <DefencePanel v-else-if="ui.view === 'defence'" v-model="post" />
       <ClanPanel v-else-if="ui.view === 'clan'" />

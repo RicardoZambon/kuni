@@ -1,5 +1,6 @@
 /**
  * Plays many games in parallel. With --write it also records docs/simulation-data.md.
+ * --lines picks single lines by name, for example --lines "plays balanced,only archer".
  * Usage: npm run sim [-- --games 10] [-- --only characters,units] [-- --write]
  */
 import { writeFileSync } from 'node:fs'
@@ -11,7 +12,7 @@ import type { Job, Row } from './play'
 
 const arg = (name: string): string | undefined => { const i = process.argv.indexOf(`--${name}`); return i < 0 ? undefined : process.argv[i + 1] }
 const games = Number(arg('games') ?? 10)
-const only = arg('only')?.split(',')
+const only = arg('only')?.split(','), lines = arg('lines')?.split(',')
 const seeds = Array.from({ length: games }, (_, i) => 1000 + i * 37)
 
 const characters: Character[] = ['balanced', 'fierce', 'patient', 'raider', 'rich', 'sly']
@@ -29,7 +30,7 @@ const batches: Record<string, [string, Omit<Job, 'seed' | 'group'>][]> = {
   ],
 }
 const jobs: Job[] = Object.entries(batches).filter(([k]) => !only || only.includes(k))
-  .flatMap(([, list]) => list.flatMap(([group, job]) => seeds.map((seed) => ({ ...job, group, seed }))))
+  .flatMap(([, list]) => list.filter(([group]) => !lines || lines.includes(group)).flatMap(([group, job]) => seeds.map((seed) => ({ ...job, group, seed }))))
 
 const started = Date.now()
 const workers = Math.max(1, Math.min(Number(arg('workers') ?? 11), Math.floor(availableParallelism() / 2)))
@@ -42,16 +43,18 @@ await Promise.all(Array.from({ length: workers }, (_, w) => new Promise<void>((r
 })))
 
 const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length)
+/** Two standard errors: a gap smaller than this can be luck. */
+const luck = (p: number, n: number): string => `±${Math.round(200 * Math.sqrt((p * (1 - p)) / n))}`
 const pct = (n: number): string => `${Math.round(n * 100)}%`
 const out: string[] = []
 out.push(`${rows.length} games, ${games} seeds per line, ${((Date.now() - started) / 1000).toFixed(0)} s with ${workers} workers.`, '')
 out.push('| Seat 0 | Wins | Survives | Mean fiefs | Moons | Ends by conquest |', '|---|---|---|---|---|---|')
 for (const group of [...new Set(jobs.map((j) => j.group))]) {
   const r = rows.filter((x) => x.group === group)
-  out.push(`| ${group} | ${pct(mean(r.map((x) => Number(x.winner === 0))))} | ${pct(mean(r.map((x) => Number(x.seatAlive))))} | ${mean(r.map((x) => x.seatFiefs)).toFixed(1)} | ${mean(r.map((x) => x.moons)).toFixed(0)} | ${pct(mean(r.map((x) => Number(x.reason === 'conquest'))))} |`)
+  out.push(`| ${group} | ${pct(mean(r.map((x) => Number(x.winner === 0))))} ${luck(mean(r.map((x) => Number(x.winner === 0))), r.length)} | ${pct(mean(r.map((x) => Number(x.seatAlive))))} | ${mean(r.map((x) => x.seatFiefs)).toFixed(1)} | ${mean(r.map((x) => x.moons)).toFixed(0)} | ${pct(mean(r.map((x) => Number(x.reason === 'conquest'))))} |`)
 }
-out.push('', '| Computer clan | Share of all wins |', '|---|---|')
-for (const [i, name] of ['Seat 0', 'Iwagaki', 'Kogane', 'Kagerō', 'Hayakaze', 'Akaoni'].entries()) out.push(`| ${name} | ${pct(mean(rows.map((x) => Number(x.winner === i))))} |`)
+out.push('', '| Clan | Share of all wins | Survives |', '|---|---|---|')
+for (const [i, name] of ['Seat 0', 'Iwagaki', 'Kogane', 'Kagerō', 'Hayakaze', 'Akaoni'].entries()) out.push(`| ${name} | ${pct(mean(rows.map((x) => Number(x.winner === i))))} ${luck(mean(rows.map((x) => Number(x.winner === i))), rows.length)} | ${pct(mean(rows.map((x) => Number(x.alive[i]))))} |`)
 out.push('', `Battles per game: ${mean(rows.map((x) => x.battles)).toFixed(1)}, attacker wins ${pct(mean(rows.map((x) => x.attackerWins / Math.max(1, x.battles))))}. Raids: ${mean(rows.map((x) => x.raids)).toFixed(1)}, won ${pct(rows.reduce((n, x) => n + x.raidWins, 0) / Math.max(1, rows.reduce((n, x) => n + x.raids, 0)))}.`)
 
 /** Attacker wins when both sides spend the same on one troop type. */

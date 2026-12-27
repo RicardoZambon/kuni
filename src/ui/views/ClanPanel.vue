@@ -28,7 +28,7 @@ const order = computed(() => [...ranking(game.value), ...game.value.clans.filter
   </section>
   <section><header class="row"><h3>{{ t.ui.officers }}</h3><span class="quiet">{{ t.ui.limit(me.officers.length, officerLimit(game, ME)) }}</span></header>
     <div v-for="o in me.officers" :key="o.id" class="line"><span><b>{{ o.name }}</b><template v-if="o.lord"> ({{ t.ui.you }})</template><br /><small class="quiet"><template v-if="!o.lord">{{ t.ui.skill }} {{ o.skill }}, </template><template v-if="o.trait">{{ t.traits[o.trait].toLowerCase() }}, </template>{{ t.ui.leads(capacity(me, o)) }}<template v-if="o.wounded">, {{ t.ui.wounded(o.wounded) }}</template></small></span><span class="quiet">{{ where(o) }}</span></div>
-    <button class="wide-button" :disabled="me.officers.length >= officerLimit(game, ME)" @click="give({ type: 'hire', fief: fief.id })"><span>{{ t.ui.hire }}</span><Cost :cost="HIRE_COST" /></button>
+    <button class="wide-button" :disabled="!myFiefs.length || me.officers.length >= officerLimit(game, ME)" @click="give({ type: 'hire', fief: fief.id })"><span>{{ t.ui.hire }}</span><Cost :cost="HIRE_COST" /></button>
   </section>
   <section><header class="row"><h3>{{ t.ui.caravans }}</h3><span class="quiet">{{ t.ui.limit(me.caravans?.length ?? 0, caravanLimit(me)) }}</span></header>
     <p class="quiet">{{ t.ui.caravanHelp(CARAVAN_MOONS) }}</p>

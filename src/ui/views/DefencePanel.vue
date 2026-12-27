@@ -9,7 +9,7 @@ const selected = defineModel<Post>({ required: true })
 const have = computed(() => sumPosts(fief.value.posts))
 const active = computed<'gate' | 'wall' | 'fields'>(() => (selected.value === 'keep' ? 'gate' : selected.value))
 const groups = computed(() => ({ gate: fief.value.posts.gate.units, wall: fief.value.posts.wall.units, fields: fief.value.posts.fields.units }))
-const officers = computed(() => postOfficers(fief.value.posts).map((id) => officerOf(me.value, id)!))
+const officers = computed(() => postOfficers(fief.value.posts).flatMap((id) => officerOf(me.value, id) ?? []))
 const where = (id: number): Post => POSTS.find((p) => fief.value.posts[p].officers.includes(id))!
 function change(u: Unit, n: number): void {
   const posts = copy(fief.value.posts)

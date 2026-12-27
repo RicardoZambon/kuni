@@ -1,6 +1,6 @@
 import { computed, reactive, watch } from 'vue'
 import {
-  count, endMoon, fiefsOf, newGame, order, PLACES, sumPosts, type BattleReport, type Clan, type Fief, type Game, type LogEntry, type Order, type Setup,
+  canSeeMarch, count, endMoon, fiefsOf, newGame, order, PLACES, sumPosts, type BattleReport, type Clan, type Fief, type Game, type LogEntry, type Order, type Setup,
 } from '../engine'
 import { en, pt, type Texts } from './texts'
 
@@ -38,13 +38,13 @@ export const clanName = (id: number | null): string => (id === null ? t.value.ui
 export const men = (f: Fief): number => count(sumPosts(f.posts))
 export const myReports = computed<BattleReport[]>(() => ui.game!.reports.filter((r) => r.attacker === ME || r.defender === ME).reverse())
 
-watch(() => ui.lang, (lang) => { memory.set(LANG, lang); document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, { immediate: true })
+watch(() => ui.lang, (lang) => { memory.set(LANG, lang); if (typeof document !== 'undefined') document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, { immediate: true })
 
-let timer = 0
+let timer: ReturnType<typeof setTimeout> | undefined
 export function say(text: string): void {
   ui.toast = text
   clearTimeout(timer)
-  timer = window.setTimeout(() => { ui.toast = '' }, 3200)
+  timer = setTimeout(() => { ui.toast = '' }, 3200)
 }
 
 const pack = (): string => JSON.stringify({ app: 'kuni', game: ui.game!, guide: ui.guide, read: ui.read } satisfies SaveFile)
@@ -94,6 +94,12 @@ const mine = (e: LogEntry): boolean => {
   if (e.kind === 'fallen') return true
   return e.clan === ME
 }
+/** A fief on the screen can fall. Then the screen moves to another fief, or to the map. */
+export function keepPlace(): void {
+  if (ui.game!.fiefs[ui.fief]!.owner === ME) return
+  if (myFiefs.value[0]) ui.fief = myFiefs.value[0].id
+  else if (ui.view === 'fief' || ui.view === 'defence') ui.view = 'map'
+}
 export function passMoon(): void {
   const g = ui.game!
   if (g.outcome) return
@@ -102,7 +108,7 @@ export function passMoon(): void {
   const from = before ? g.log.lastIndexOf(before) + 1 : 0
   ui.news = g.log.slice(from).filter(mine)
   ui.planning = null
-  if (g.fiefs[ui.fief]!.owner !== ME && myFiefs.value[0]) ui.fief = myFiefs.value[0].id
+  keepPlace()
   const fresh = g.reports.filter((r) => !known.has(r.id) && (r.attacker === ME || r.defender === ME))
   ui.newsOpen = ui.news.length > 0
   if (fresh.length) ui.battle = fresh.at(-1)!.id
@@ -129,7 +135,21 @@ export function follow(): void {
   ]
   while (ui.guide < done.length && done[ui.guide]!()) ui.guide++
 }
-export const guideTarget = computed<View | 'moon' | null>(() => (['fief', 'fief', 'map', 'moon', 'defence', 'moon', 'reports', 'map'] as const)[ui.guide] ?? null)
+/** The nearest enemy march on its way to a fief of this seat. */
+export const danger = computed(() => {
+  const g = ui.game
+  if (!g || g.outcome) return null
+  const near = g.marches.filter((m) => m.clan !== ME && m.mission !== 'return' && m.mission !== 'move' && g.fiefs[m.to]!.owner === ME && canSeeMarch(g, ME, m)).sort((a, b) => a.left - b.left)[0]
+  return near ? { fief: near.to, clan: near.clan < 0 ? null : near.clan, left: near.left } : null
+})
+/** What the counsellor says now. Danger comes before the lessons, except in the lesson about the bandits. */
+export const tip = computed<{ title: string; text: string; danger?: number } | null>(() => {
+  if (ui.guide < 0) return null
+  const d = danger.value
+  if (d && (ui.guide < 4 || ui.guide > 5 || d.clan !== null)) return { ...t.value.ui.danger(clanName(d.clan), place(d.fief), d.left), danger: d.fief }
+  return t.value.guide[ui.guide] ?? null
+})
+export const guideTarget = computed<View | 'moon' | null>(() => tip.value?.danger !== undefined ? 'defence' : (['fief', 'fief', 'map', 'moon', 'defence', 'moon', 'reports', 'map'] as const)[ui.guide] ?? null)
 
 export function newsText(e: LogEntry): { text: string; bad?: boolean; good?: boolean; report?: number } {
   const l = t.value.ui.log

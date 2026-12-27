@@ -3,7 +3,7 @@ import { armySize, endMoon, fiefsOf, newGame, type Character, type Difficulty, t
 
 export interface Job { group: string; seed: number; character: Character; rules?: Rules; difficulty?: Difficulty; way?: Way }
 export interface Row {
-  group: string; winner: number; winnerCharacter: Character; reason: string; moons: number; seatFiefs: number; seatAlive: boolean
+  group: string; winner: number; winnerCharacter: Character; reason: string; moons: number; seatFiefs: number; seatAlive: boolean; alive: boolean[]
   conquests: number; battles: number; attackerWins: number; raids: number; raidWins: number; seatRank: number; largest: number; seatArmy: number
 }
 
@@ -28,7 +28,7 @@ export function play(job: Job, watch?: (g: Game) => void): Row {
   const sizes = g.clans.map((c) => fiefsOf(g, c.id).length)
   return {
     group: job.group, winner: g.outcome.winner, winnerCharacter: g.clans[g.outcome.winner]!.character, reason: g.outcome.reason, moons: g.moon - 1,
-    seatFiefs: sizes[0]!, seatAlive: g.clans[0]!.alive, conquests, battles, attackerWins, raids, raidWins,
+    seatFiefs: sizes[0]!, seatAlive: g.clans[0]!.alive, alive: g.clans.map((c) => c.alive), conquests, battles, attackerWins, raids, raidWins,
     seatRank: 1 + sizes.filter((s) => s > sizes[0]!).length, largest: Math.max(...sizes), seatArmy: armySize(g, 0),
   }
 }
