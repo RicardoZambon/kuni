@@ -118,7 +118,7 @@ export function marchMoons(g: Game, clanId: number, from: number, to: number, un
 /** Moons of warning before an enemy march arrives. */
 export const warning = (fief: Fief): number => 1 + Math.ceil(fief.buildings.shinobi / 2)
 export const canSeeMarch = (g: Game, clanId: number, m: March): boolean =>
-  m.clan === clanId || (m.mission !== 'return' && g.fiefs[m.to]!.owner === clanId && m.left <= warning(g.fiefs[m.to]!))
+  m.clan === clanId || (m.clan < 0 && g.fiefs[m.to]!.owner === clanId) || (m.mission !== 'return' && g.fiefs[m.to]!.owner === clanId && m.left <= warning(g.fiefs[m.to]!))
 
 export const officerLimit = (g: Game, clanId: number): number =>
   3 + Math.floor(fiefsOf(g, clanId).length / 2) + (hasTalent(g.clans[clanId]!, 'greatHouse') ? 2 : 0)

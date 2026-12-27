@@ -49,7 +49,7 @@ export function drawPosts(posts: Record<Post, Stand>, works: Buildings, season: 
   let fields = `<rect x="0" y="425" width="1000" height="220" fill="transparent"/>`
   for (let i = 0; i < 12; i++) fields += shape(`M${30 + (i % 6) * 165 - Math.floor(i / 6) * 30} ${448 + Math.floor(i / 6) * 84}h140l-20 58h-140Z`, p.rice, INK.sumi, 1, 'stroke-opacity=".5" opacity=".8"')
   for (let i = 0; i < works.traps * 3; i++) { const x = 60 + i * 64; fields += `<path d="M${x - 9} 606L${x + 7} 584M${x + 9} 606L${x - 7} 584" stroke="#7a5a33" stroke-width="4" stroke-linecap="round"/>` }
-  return `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('skyP', p.skyTop, p.sky, [0, 0.35])}${bokashi('groundP', p.land, p.hill, [0, 1])}${grain('grainP')}</defs>
+  return `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('skyP', p.skyTop, p.sky, [0, 0.35])}${bokashi('groundP', p.land, p.hill, [0, 1])}${grain('grainP')}</defs>
     <rect x="-300" y="-200" width="1600" height="500" fill="url(#skyP)"/><rect x="-300" y="190" width="1600" height="700" fill="url(#groundP)"/><path d="M-300 190H1300" stroke="${INK.sumi}"/>
     ${zone('keep', keep + crowd(posts.keep.units, 500, 192, 420, color, 36) + mark('keep', 500, 26))}
     ${zone('wall', wall + crowd(posts.wall.units, 246, 312, 380, color, 32) + mark('wall', 246, 408))}${towers}

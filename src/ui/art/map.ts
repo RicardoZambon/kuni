@@ -86,7 +86,7 @@ export function drawMap(g: Game, me: number, selected: number | null, free: stri
     return `<g transform="translate(${x} ${y})"><path d="M-9 7Q-9 -9 0 -13Q9 -9 9 7Z" fill="${INK.sumi}" stroke="#fff" stroke-width="1.500"/><path d="M-5 -4H5" stroke="#fff" stroke-width="3"/></g>`
   }).join('')
 
-  return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('seaG', p.seaDeep, p.sea, [0, 0.75])}${bokashi('hill', p.far, p.hill)}${waves}${grain('grain')}
+  return `<svg viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('seaG', p.seaDeep, p.sea, [0, 0.75])}${bokashi('hill', p.far, p.hill)}${waves}${grain('grain')}
     <radialGradient id="landG" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="${p.land}"/><stop offset="1" stop-color="${p.hill}"/></radialGradient></defs>
     <rect x="-400" y="-300" width="1800" height="1300" fill="url(#seaG)"/><rect x="-400" y="-300" width="1800" height="1300" fill="url(#waves)" opacity=".17"/>
     <path d="${land}" fill="none" stroke="${p.sea}" stroke-width="58" opacity=".5" stroke-linejoin="round"/><path d="${land}" fill="none" stroke="#fff" stroke-width="24" opacity=".35" stroke-linejoin="round"/>

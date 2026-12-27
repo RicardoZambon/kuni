@@ -137,6 +137,6 @@ export function drawTown(g: Game, f: Fief): string {
   }
   out.push(`<g pointer-events="none">${sky}</g>`)
 
-  return `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('skyG', p.skyTop, p.sky, [0.18, 0.72])}${bokashi('farG', p.far, p.mist)}${bokashi('groundG', p.land, p.hill, [0.1, 0.9])}${grain('grainT')}</defs>
+  return `<svg viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" class="print" xmlns="http://www.w3.org/2000/svg"><defs>${bokashi('skyG', p.skyTop, p.sky, [0.18, 0.72])}${bokashi('farG', p.far, p.mist)}${bokashi('groundG', p.land, p.hill, [0.1, 0.9])}${grain('grainT')}</defs>
     ${out.join('')}<rect x="-300" y="-200" width="1600" height="1100" filter="url(#grainT)" opacity=".18" pointer-events="none"/></svg>`
 }

@@ -1,0 +1,156 @@
+import { computed, reactive, watch } from 'vue'
+import {
+  count, endMoon, fiefsOf, newGame, order, PLACES, sumPosts, type BattleReport, type Clan, type Fief, type Game, type LogEntry, type Order, type Setup,
+} from '../engine'
+import { en, pt, type Texts } from './texts'
+
+export type View = 'map' | 'fief' | 'defence' | 'clan' | 'reports'
+/** The person at this screen always holds seat 0. Stage 2 will set another seat. */
+export const ME = 0
+const SAVE = 'kuni.save', LANG = 'kuni.lang'
+
+interface SaveFile { app: 'kuni'; game: Game; guide: number; read: number }
+interface State {
+  game: Game | null; lang: 'pt' | 'en'; view: View; fief: number; target: number | null; planning: { from: number; to: number } | null
+  toast: string; battle: number | null; news: LogEntry[]; newsOpen: boolean; guide: number; help: boolean; menu: boolean; ending: boolean; read: number
+}
+
+const memory = {
+  get: (key: string): string | null => { try { return localStorage.getItem(key) } catch { return null } },
+  set: (key: string, value: string): boolean => { try { localStorage.setItem(key, value); return true } catch { return false } },
+}
+
+export const ui = reactive<State>({
+  game: null, lang: (memory.get(LANG) as 'pt' | 'en' | null) ?? (navigator.language.toLowerCase().startsWith('pt') ? 'pt' : 'en'),
+  view: 'map', fief: 1, target: null, planning: null, toast: '', battle: null, news: [], newsOpen: false, guide: -1, help: false, menu: false, ending: false, read: 0,
+})
+
+export const t = computed<Texts>(() => (ui.lang === 'pt' ? pt : en))
+export const game = computed<Game>(() => ui.game!)
+export const me = computed<Clan>(() => ui.game!.clans[ME]!)
+export const myFiefs = computed<Fief[]>(() => fiefsOf(ui.game!, ME))
+export const fief = computed<Fief>(() => {
+  const f = ui.game!.fiefs[ui.fief]!
+  return f.owner === ME ? f : myFiefs.value[0] ?? f
+})
+export const place = (id: number): string => PLACES[id]!.name
+export const clanName = (id: number | null): string => (id === null ? t.value.ui.bandits : ui.game!.clans[id]!.name)
+export const men = (f: Fief): number => count(sumPosts(f.posts))
+export const myReports = computed<BattleReport[]>(() => ui.game!.reports.filter((r) => r.attacker === ME || r.defender === ME).reverse())
+
+watch(() => ui.lang, (lang) => { memory.set(LANG, lang); document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en' }, { immediate: true })
+
+let timer = 0
+export function say(text: string): void {
+  ui.toast = text
+  clearTimeout(timer)
+  timer = window.setTimeout(() => { ui.toast = '' }, 3200)
+}
+
+const pack = (): string => JSON.stringify({ app: 'kuni', game: ui.game!, guide: ui.guide, read: ui.read } satisfies SaveFile)
+export const save = (): boolean => memory.set(SAVE, pack())
+function unpack(text: string | null): SaveFile | null {
+  try {
+    const file = JSON.parse(text ?? '') as SaveFile
+    return file.app === 'kuni' && file.game.version === 1 && Array.isArray(file.game.fiefs) && file.game.fiefs.length === PLACES.length ? file : null
+  } catch { return null }
+}
+export const hasSave = (): boolean => unpack(memory.get(SAVE)) !== null
+function open(file: SaveFile): void {
+  Object.assign(ui, { game: file.game, guide: file.guide, read: file.read, view: 'map', target: null, planning: null, battle: null, news: [], newsOpen: false, menu: false, ending: file.game.outcome !== null })
+  ui.fief = fiefsOf(file.game, ME)[0]?.id ?? 1
+}
+export function load(): void { const file = unpack(memory.get(SAVE)); if (file) open(file) }
+export async function importFile(file: File): Promise<void> {
+  const data = unpack(await file.text())
+  if (!data) { say(t.value.ui.badFile); return }
+  open(data)
+  save()
+}
+export function exportFile(): void {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([pack()], { type: 'application/json' }))
+  a.download = `kuni-${me.value.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${game.value.moon}.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+export function begin(setup: Setup): void {
+  open({ app: 'kuni', game: newGame(setup), guide: setup.tutorial ? 0 : -1, read: 0 })
+  save()
+}
+
+/** Gives an order for this seat. Says why when the engine refuses. */
+export function give(o: Order): boolean {
+  const r = order(ui.game!, ME, o)
+  if (!r.ok) { say(t.value.errors[r.error]); return false }
+  follow()
+  save()
+  return true
+}
+
+const mine = (e: LogEntry): boolean => {
+  if (e.kind === 'battle') return e.clan === ME || e.other === ME || (e.mission === 'conquer' && e.won)
+  if (e.kind === 'fallen') return true
+  return e.clan === ME
+}
+export function passMoon(): void {
+  const g = ui.game!
+  if (g.outcome) return
+  const known = new Set(g.reports.map((r) => r.id)), before = g.log.at(-1)
+  endMoon(g)
+  const from = before ? g.log.lastIndexOf(before) + 1 : 0
+  ui.news = g.log.slice(from).filter(mine)
+  ui.planning = null
+  if (g.fiefs[ui.fief]!.owner !== ME && myFiefs.value[0]) ui.fief = myFiefs.value[0].id
+  const fresh = g.reports.filter((r) => !known.has(r.id) && (r.attacker === ME || r.defender === ME))
+  ui.newsOpen = ui.news.length > 0
+  if (fresh.length) ui.battle = fresh.at(-1)!.id
+  if (g.outcome) ui.ending = true
+  follow()
+  save()
+}
+export function openBattle(id: number): void { ui.battle = id; ui.read = Math.max(ui.read, id); follow() }
+export function closeBattle(): void { if (ui.battle !== null) ui.read = Math.max(ui.read, ui.battle); ui.battle = null; follow(); save() }
+
+/** Moves the counsellor forward when the player has done the step. */
+export function follow(): void {
+  const g = ui.game
+  if (!g || ui.guide < 0) return
+  const home = g.fiefs[1]!, done: (() => boolean)[] = [
+    () => home.construction !== null || home.buildings.lumber > 1,
+    () => home.training.length > 0 || men(home) > 95,
+    () => g.scouts.some((s) => s.clan === ME) || Object.keys(g.clans[ME]!.intel).length > 0,
+    () => g.moon > 1,
+    () => home.owner === ME && count(home.posts.fields.units) >= 40,
+    () => g.reports.some((r) => r.attacker === null),
+    () => { const r = g.reports.find((x) => x.attacker === null); return !!r && ui.read >= r.id },
+    () => fiefsOf(g, ME).length > 1,
+  ]
+  while (ui.guide < done.length && done[ui.guide]!()) ui.guide++
+}
+export const guideTarget = computed<View | 'moon' | null>(() => (['fief', 'fief', 'map', 'moon', 'defence', 'moon', 'reports', 'map'] as const)[ui.guide] ?? null)
+
+export function newsText(e: LogEntry): { text: string; bad?: boolean; good?: boolean; report?: number } {
+  const l = t.value.ui.log
+  switch (e.kind) {
+    case 'built': return { text: l.built(t.value.buildings[e.building], e.level, place(e.fief)) }
+    case 'trained': return { text: l.trained(e.count, t.value.units[e.unit].toLowerCase(), place(e.fief)) }
+    case 'incoming': return { text: l.incoming(clanName(e.other), place(e.fief), e.left), bad: true }
+    case 'scouted': return { text: l.scouted(place(e.fief), e.tier), bad: e.tier === 0 }
+    case 'spyCaught': return { text: l.spyCaught(clanName(e.other), place(e.fief)) }
+    case 'arrived': return { text: l.arrived(e.count, place(e.fief)) }
+    case 'hunger': return { text: l.hunger(e.count), bad: true }
+    case 'level': return { text: l.level(e.level), good: true }
+    case 'officer': return { text: l.officer(e.name) }
+    case 'wounded': return { text: l.wounded(e.name), bad: true }
+    case 'truce': return { text: e.accepted ? l.truceYes(clanName(e.other)) : l.truceNo(clanName(e.other)), good: e.accepted }
+    case 'fallen': return { text: l.fallen(clanName(e.clan)) }
+    case 'battle': {
+      const f = place(e.fief)
+      if (e.clan === ME) return { text: e.won ? l.attackWon(f) : l.attackLost(f), good: e.won, bad: !e.won, report: e.report }
+      if (e.other === ME) return { text: !e.won ? l.held(f) : e.mission === 'raid' ? l.raided(f) : l.lostFief(f), good: !e.won, bad: e.won, report: e.report }
+      return { text: l.took(clanName(e.clan), f) }
+    }
+  }
+}

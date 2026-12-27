@@ -44,7 +44,7 @@ export function advance(g: Game): void {
   for (const f of g.fiefs) season(g, f)
   for (const c of g.clans) for (const o of c.officers) if (o.wounded > 0) o.wounded--
   g.moon++
-  if (g.tutorial && g.moon === 4) bandits(g)
+  if (g.tutorial && g.moon === 3) bandits(g)
   announce(g)
   events(g)
   finish(g)
@@ -291,7 +291,7 @@ function announce(g: Game): void {
   for (const m of g.marches) {
     const owner = g.fiefs[m.to]!.owner
     if (owner === null || m.clan === owner || m.mission === 'return') continue
-    if (m.left === Math.min(m.total, warning(g.fiefs[m.to]!)) && canSeeMarch(g, owner, m)) {
+    if (m.left === (m.clan === BANDITS ? m.total : Math.min(m.total, warning(g.fiefs[m.to]!))) && canSeeMarch(g, owner, m)) {
       log(g, { moon: g.moon, kind: 'incoming', clan: owner, other: m.clan === BANDITS ? null : m.clan, fief: m.to, left: m.left })
     }
   }
