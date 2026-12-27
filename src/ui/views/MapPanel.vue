@@ -60,7 +60,7 @@ const text = (m: March): string => (m.clan === ME ? `${t.value.ui.missions[m.mis
   <section><h3>{{ t.ui.marches }}</h3>
     <p v-if="!marches.length" class="quiet">{{ t.ui.noMarches }}</p>
     <div v-for="m in marches" :key="m.id" class="line" :class="{ bad: m.clan !== ME }">
-      <span><b>{{ text(m) }}</b><br /><small><template v-if="m.clan === ME">{{ count(sumWings(m.wings)) }} {{ t.ui.army.toLowerCase() }}, </template><template v-else>{{ t.ui.incoming }}, </template>{{ t.ui.arrives(m.left) }}</small></span>
+      <span><b>{{ text(m) }}</b><br /><small><template v-if="m.clan === ME">{{ count(sumWings(m.wings)) ? `${count(sumWings(m.wings))} ${t.ui.army.toLowerCase()}` : t.ui.officers }}, </template><template v-else>{{ t.ui.incoming }}, </template>{{ t.ui.arrives(m.left) }}</small></span>
       <button v-if="m.clan === ME && m.mission !== 'return'" class="small" @click="give({ type: 'recall', march: m.id })">{{ t.ui.recall }}</button>
     </div>
   </section>
