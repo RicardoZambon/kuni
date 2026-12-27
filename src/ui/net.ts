@@ -40,6 +40,7 @@ function take(s: PlayerState): void {
   net.nextAt = s.world.leftMs === null ? null : performance.now() + s.world.leftMs
   if (!s.game || s.seat.clan === null) { net.page = 'room'; ui.game = null; return }
   connect(s.seat.clan, send)
+  if (!first && before?.game?.moon !== s.game.moon && performance.now() - lastInput < 120_000) { net.visit = false; net.steward = false }
   if (first) { net.visit = true; net.steward = s.game.clans[s.seat.clan]!.away === true }
   show(s.game, first, first ? stored(readKey(s)) : ui.read)
   if (first) ui.guide = -1

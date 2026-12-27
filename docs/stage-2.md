@@ -1,70 +1,55 @@
 # Stage 2: play with friends
 
-Status: planned, not built.
+Status: steps 1 to 6 are built and tested on one machine. Step 7, a real world with friends, has not happened yet.
 
 ## Goal
 
-A small server that a group of friends hosts at home. The world runs in real time. A fief keeps working, defending and marching while its player is away. Everything runs from one Docker image, for example on an Umbrel.
+A small server that a group of friends hosts at home. The world runs in real time. A fief keeps working, defending and marching while its player is away. Everything runs from one Docker image.
 
-## What is ready
+## How it works
 
-- The engine has no browser code and runs in Node. The simulator already does this.
-- The whole world is one JSON value. It is easy to store and to send.
-- Every action goes through one function that takes a clan and an order, and refuses what is not allowed.
-- Computer clans use the same orders. They can hold every seat that no friend takes.
+**One page.** The server sends the same file as the game alone. It adds a mark, and the page then asks the server for a world. Without the mark, the page plays alone.
 
-## What must change in the engine
+**One view for each clan.** The server never sends the world. It builds a new view from an empty form and fills in what the clan may see. A new field stays hidden until somebody adds it. The random seed never leaves the server.
 
-1. A new game puts one person in seat 0. It must accept a list of seats. Clans already carry a mark that says who plays them, and the computer plays only the unmarked ones.
-2. A function must cut the world down to what one clan may see: its own fiefs, its reports, its scout results and the marches it can see. Without this, a player could read the secrets of others in the browser tools. This is the most important piece.
-3. The random seed must never leave the server, or a player could predict battles.
-4. The screens must take their seat from the server instead of using seat 0.
-5. A truce or an oath between two people is refused today. It needs an offer and an answer.
-6. A clan whose player is away for some days needs a steward. The computer can play its defence and works, but start no wars.
+| A player sees | A player does not see |
+|---|---|
+| Own fiefs, stores, officers and marches | Stores, people, works and officers of others |
+| Owner of every fief, name, renown and ally of every clan | Truces between other clans |
+| Results of own scouts, as old as they are | Scouts of others |
+| Enemy marches close to an own fief, without size or mission | Marches elsewhere |
+| Own battles, and who conquered which fief | Raids and failed attacks of others |
+| | That a steward plays for an absent person |
 
-## Real time
+**Orders.** Every order passes a strict check of its form. Then the engine decides, as in the game alone. Each order has a number made by the page. The same number never runs twice, so a retry is safe.
 
-- One moon passes every few hours. The host chooses the length. With 2 hours, 60 moons last 5 days. With 12 hours, they last 30 days.
-- Orders take effect at once, as they do now. Marches, building and training advance when the moon passes.
-- After a restart, the server plays the moons that it missed, up to a limit that the host sets.
-- When a player comes back, the first screen tells what happened since the last visit. This was a daily habit that players of old browser games miss.
-- When a game ends, the world shows the winner and a new era starts.
+**Storage.** Node has its own SQLite, so the server needs no package. The world, the order and the news are saved in one transaction. The list of orders gives the same world again. A test checks this.
 
-## Server
+**Clock.** One moon passes after the time that the host chose. After a stop, the server plays the missed moons, up to the limit of the host. Then the clock starts again from now.
 
-- Node with its own HTTP module and its own SQLite module, so there are few or no new dependencies.
-- Requests: enter a world, read my view, give an order, and a stream that says when something changed.
-- One writer: orders and moons run one after the other, so no order is lost.
-- Tables: worlds (current state), seats (clan, player name, hashed key), and orders (moon, clan, order). The order list allows a full replay to find bugs.
-- The state is saved in the same transaction as the order.
+**Steward.** A person who does not come for some moons gets a steward. The steward builds, trains and arranges the defence. The steward starts no war, hires nobody and spends no points. An open page alone does not count as a visit.
 
-## Entering
+**News.** The first screen tells what happened since the last visit.
 
-- The host creates a world and gets one invite link for each seat.
-- The link holds a long random key. The server stores only its hash.
-- No e-mail and no password. The host can replace a lost link.
-- The server limits the size and the number of requests. For access from outside the home, use a VPN such as Tailscale, or a proxy with HTTPS.
+**Eras.** When a game ends, the winner stays on the screen for four moons. Then a new era starts, and the players change places on the map.
 
-## Docker and Umbrel
+**Pacts between people.** A truce or an oath needs an offer and an answer. The offer is open for four moons. An ally who is a person gets no automatic calls. Instead, men can march to the fief of the ally and serve there.
 
-- One image built in two steps: build the page, then copy the page and the server into a small Node image.
-- It runs as a normal user, uses one port and one data folder, and has a health check.
-- The image must exist for both amd64 and arm64.
-- An Umbrel app needs a compose file and a small manifest in a community app store. Check the current Umbrel rules before this step.
+**Entering.** Each seat has one link with a long random key. The server stores only its hash. The key leaves the address bar at once and becomes a cookie that scripts cannot read. When the host replaces a link, the old link and its browsers stop working.
 
-## Steps
+**The host.** The host page shows names, moons and the day of the last visit. It never shows what a clan owns. A host who also plays has one cookie for each role.
 
-1. Many seats, truces between people, the view of one clan, and tests that no secret leaks.
-2. Server with one world, saved state, and orders through HTTP.
-3. The same screens over the network. The single-file game must keep working.
-4. The clock, missed moons, and the steward for absent players.
-5. Invites, seats, and a page for the host.
-6. Docker image, backup notes, and the Umbrel files.
-7. A test world with short moons, some friends and some computer clans.
+## Limits
+
+- There is no HTTPS inside. In a home network this is fine. From outside, use a VPN such as Tailscale or a proxy with HTTPS.
+- Whoever holds a link holds the seat. Send it in private.
+- The host owns the machine, and could read the database file.
+- The Umbrel files are a template. Nobody has installed them yet.
+- The image was built and run on amd64. The arm64 image has not been tested.
 
 ## Open choices
 
-- Length of a moon: start with 2 hours and ask the group.
+- Length of a moon: 2 hours gives an era of 5 days. Ask the group.
 - Attacks at night: a daily truce of some hours keeps the game fair for people who sleep.
-- Alliances: an oath joins two clans today. Larger teams of friends need a shared victory rule.
-- Balance: the numbers were tuned for one person against the computer. Run the simulator again after each rule change.
+- Alliances: an oath joins two clans. Larger teams need a shared victory rule.
+- Balance: the numbers were tuned with computers in every seat. A world with several people is not measured.

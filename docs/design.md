@@ -121,13 +121,13 @@ The model is aizuri-e, the blue woodblock print. Indigo ink does most of the wor
 
 | Idea | Choice | Why |
 |---|---|---|
-| Turns that a clock can advance | Kept | One function already advances the world. Stage 2 only calls it on a timer. |
+| Turns that a clock can advance | Kept | One function already advances the world. The server calls it on a timer. |
 | Allies who attack and defend with you | Added | Players missed the clan the most. |
 | Five origins | Added a fifth way | Trade gives a use to spare goods. |
 | Trade carts | Added as caravans | A choice between now and later. |
 | Limited attacks | Kept as officers | Every march needs an officer, so officers are the limit. |
-| A report of what happened | Kept | News opens after each moon. Stage 2 must gather all moons since the last visit. |
+| A report of what happened | Kept | News opens after each moon. The server gathers all moons since the last visit. |
 | Separate attack and defence troops | Not taken | The main choice here is who stays and who marches. It needs troops that can do both. |
 | Levels only from attacks | Not taken | It would punish a player who defends well. |
 | Spying as a battle | Not taken | Scouts already test the skill of both sides and can be caught. |
-| Eras that start again | Stage 2 | A game alone already has an end and a ranking. |
+| Eras that start again | Kept | On a server, a new era starts after the end. |

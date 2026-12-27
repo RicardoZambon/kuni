@@ -169,3 +169,4 @@ button.main .cost .short { color: #ffc3ce; }
 .start .plain-list { list-style: none; display: grid; gap: .3rem; }
 .world { display: grid; gap: .6rem; padding-top: .8rem; border-top: 1.5px solid var(--sumi); }
 .invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .6rem; align-items: center; padding: .4rem 0; border-top: 1px solid var(--line); } .invite .key { grid-column: 1 / -1; display: flex; gap: .4rem; } .invite .key input { flex: 1; min-width: 0; font-size: .84rem; }
+@media (max-width: 760px) { .nav .clock .icon { display: none; } .nav .clock span { font-size: .78rem; } }

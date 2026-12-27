@@ -11,7 +11,7 @@ const scene = cover(), levels: Difficulty[] = ['calm', 'even', 'harsh']
 const form = reactive({ name: '', seats: 3, moonMinutes: 120, awayMoons: 6, catchUp: 3, difficulty: 'even' as Difficulty })
 const making = ref(false), ask = ref<{ text: string; run: () => void } | null>(null)
 const running = (w: HostWorld): boolean => w.moon !== null && !w.over
-async function create(): Promise<void> { if (await host('world', { ...form })) making.value = false }
+async function create(): Promise<void> { if (await host('world', { ...form })) { making.value = false; form.name = '' } }
 /** The clipboard of the browser needs HTTPS. In a home network, the old way still works. */
 async function copy(seat: number, e: Event): Promise<void> {
   const box = (e.currentTarget as HTMLElement).parentElement!.querySelector('input')!
